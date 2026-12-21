@@ -92,8 +92,8 @@ class Solver(BaseSolver):
                 direction = -(G * h.T - G.T) / det
 
             _, B, obj, _ = _linesearch(D, B, direction, obj)
-
-        self.B = B
+            # the callback evaluates get_result(), that is self.B
+            self.B = B
 
     def get_result(self):
         return {"B": self.B}
