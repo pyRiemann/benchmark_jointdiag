@@ -45,7 +45,9 @@ class Objective(BaseObjective):
         monitor = row.get("dist_ref", 0.0)
         return {
             "value": nll,  # negative log-likelihood
-            "Amari distance": amari_distance(B, self.A),
+            "Amari distance": (
+                np.nan if self.A is None else amari_distance(B, self.A)
+            ),
             **row,
             "monitor": monitor,
         }
