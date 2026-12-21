@@ -1,5 +1,4 @@
-from benchopt import BaseSolver
-from benchopt import safe_import_context
+from benchopt import BaseSolver, safe_import_context
 
 with safe_import_context() as import_ctx:
     import numpy as np
@@ -21,11 +20,13 @@ class Solver(BaseSolver):
     sampling_strategy = "callback"
 
     references = [
-        "P. Ablin, J.F. Cardoso and A. Gramfort. Beyond Pham's algorithm"
-        "for joint diagonalization. Proc. ESANN 2019."
-        "https://www.elen.ucl.ac.be/Proceedings/esann/esannpdf/es2019-119.pdf"
-        "https://hal.archives-ouvertes.fr/hal-01936887v1"
-        "https://arxiv.org/abs/1811.11433"
+        (
+            "P. Ablin, J.F. Cardoso and A. Gramfort. Beyond Pham's algorithm "
+            "for joint diagonalization. Proc. ESANN 2019. "
+            "https://www.elen.ucl.ac.be/Proceedings/esann/esannpdf/es2019-119.pdf "
+            "https://hal.archives-ouvertes.fr/hal-01936887v1 "
+            "https://arxiv.org/abs/1811.11433"
+        )
     ]
 
     def set_objective(self, C, ortho):
@@ -95,4 +96,4 @@ class Solver(BaseSolver):
         self.B = B
 
     def get_result(self):
-        return dict(B=self.B)
+        return {"B": self.B}

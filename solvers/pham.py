@@ -1,8 +1,8 @@
-from benchopt import BaseSolver
-from benchopt import safe_import_context
+from benchopt import BaseSolver, safe_import_context
 
 with safe_import_context() as import_ctx:
     import pyriemann
+
     if pyriemann.__version__ < "0.13":
         from pyriemann.utils.ajd import ajd_pham
     else:
@@ -12,8 +12,8 @@ with safe_import_context() as import_ctx:
 class Solver(BaseSolver):
     name = "Pham"
 
-    install_cmd = 'conda'
-    requirements = ['pyriemann']
+    install_cmd = "conda"
+    requirements = ["pyriemann"]
 
     def set_objective(self, C, ortho):
         self.C = C
@@ -27,4 +27,4 @@ class Solver(BaseSolver):
         self.B, _ = ajd_pham(self.C, n_iter_max=n_iter)
 
     def get_result(self):
-        return dict(B=self.B)
+        return {"B": self.B}

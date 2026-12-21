@@ -23,7 +23,8 @@ def amari_distance(W, A):
     P = np.dot(W, A)
 
     def s(r):
-        return np.sum(np.sum(r ** 2, axis=1) / np.max(r ** 2, axis=1) - 1)
+        return np.sum(np.sum(r**2, axis=1) / np.max(r**2, axis=1) - 1)
+
     return (s(np.abs(P)) + s(np.abs(P.T))) / (2 * P.shape[0])
 
 
@@ -31,9 +32,7 @@ class Objective(BaseObjective):
     min_benchopt_version = "1.5"
     name = "Joint Diagonalization"
 
-    parameters = {
-        'ortho': [False, True]
-    }
+    parameters = {"ortho": [False, True]}
 
     def __init__(self, ortho=False):
         self.ortho = ortho
@@ -43,12 +42,13 @@ class Objective(BaseObjective):
         self.A = A
 
     def get_one_result(self):
-        return np.eye((self.C.shape[1]))
+        return np.eye(self.C.shape[1])
 
     def evaluate_result(self, B):
         if self.ortho:
-            is_ortho = np.linalg.norm(
-                B @ B.T - np.eye(len(B)), ord=np.inf) < 1e-6
+            is_ortho = (
+                np.linalg.norm(B @ B.T - np.eye(len(B)), ord=np.inf) < 1e-6
+            )
             if not is_ortho:
                 return np.inf  # constraint is violated
         D = B @ self.C @ B.T  # diagonalization with B
@@ -59,9 +59,9 @@ class Objective(BaseObjective):
             nll -= np.linalg.slogdet(Di)[1]
         nll /= 2 * n_matrices
         return {
-            'value': nll,  # negative log-likelihood
-            'Amari distance': amari_distance(B, self.A)
+            "value": nll,  # negative log-likelihood
+            "Amari distance": amari_distance(B, self.A),
         }
 
     def get_objective(self):
-        return dict(C=self.C, ortho=self.ortho)
+        return {"C": self.C, "ortho": self.ortho}
