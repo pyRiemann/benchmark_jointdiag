@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "benchopt>=1.11.0",
     "pyriemann",
+    "qndiag>=0.1",
 ]
 
 [dependency-groups]
