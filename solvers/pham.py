@@ -19,10 +19,9 @@ class Solver(BaseSolver):
         self.C = C
         self.ortho = ortho
 
-    def skip(self, C, ortho):
-        if ortho:
-            return True, "Pham does not support orthogonal constraint."
-        return False, None
+    def skip(self):
+        if self.objective_.ortho:
+            return "Pham does not support orthogonal constraint."
 
     def run(self, n_iter):
         self.B, _ = ajd_pham(self.C, n_iter_max=n_iter)

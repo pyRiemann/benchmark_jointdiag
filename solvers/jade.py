@@ -21,10 +21,9 @@ class Solver(BaseSolver):
         self.C = C
         self.ortho = ortho
 
-    def skip(self, C, ortho):
-        if not ortho:
-            return True, "Jade supports only orthogonal constraint."
-        return False, None
+    def skip(self):
+        if not self.objective_.ortho:
+            return "Jade supports only orthogonal constraint."
 
     def run(self, n_iter):
         self.B, _ = jade(self.C, n_iter_max=n_iter)
