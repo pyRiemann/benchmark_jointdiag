@@ -4,24 +4,19 @@ on:
   push:
     branches:
       - main
-  create:
-    tags:
-      - '**'
   pull_request:
     branches:
       - main
-  schedule:
-    # Run every day at 7:42am UTC.
-    - cron:  '42 7 * * *'
 
 jobs:
-  benchopt_dev:
-    uses: benchopt/template_benchmark/.github/workflows/test_benchmarks.yml@main
-    with:
-      benchopt_branch: benchopt@main
-  benchopt_release:
-    uses: benchopt/template_benchmark/.github/workflows/test_benchmarks.yml@main
-    with:
-      benchopt_version: latest
-  lint:
-    uses: benchopt/template_benchmark/.github/workflows/lint_benchmarks.yml@main
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+      - name: Smoke run
+        run: uv run benchopt run . --config configs/smoke.yml --no-plot
