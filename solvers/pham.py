@@ -1,30 +1,12 @@
-from benchopt import BaseSolver, safe_import_context
+from benchopt import safe_import_context
 
 with safe_import_context() as import_ctx:
-    import pyriemann
+    from pyriemann.geometry.ajd import ajd_pham
 
-    if pyriemann.__version__ < "0.13":
-        from pyriemann.utils.ajd import ajd_pham
-    else:
-        from pyriemann.geometry.ajd import ajd_pham
+    from benchmark_utils.solver import PyRiemannAJD
 
 
-class Solver(BaseSolver):
+class Solver(PyRiemannAJD):
     name = "Pham"
-
-    install_cmd = "conda"
-    requirements = ["pyriemann"]
-
-    def set_objective(self, C, ortho):
-        self.C = C
-        self.ortho = ortho
-
-    def skip(self):
-        if self.objective_.ortho:
-            return "Pham does not support orthogonal constraint."
-
-    def run(self, n_iter):
-        self.B, _ = ajd_pham(self.C, n_iter_max=n_iter)
-
-    def get_result(self):
-        return {"B": self.B}
+    function = ajd_pham
+    n_iter_ref = 200  # second order: at machine precision long before
