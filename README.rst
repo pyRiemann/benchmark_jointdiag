@@ -3,14 +3,14 @@ Benchmark repository for Approximate Joint Diagonalization
 
 |Build Status| |Python 3.6+|
 
-BenchOpt is a package to simplify and make more transparent and
+`BenchOpt` is a package to simplify and make more transparent and
 reproducible the comparisons of optimization algorithms.
 This benchmark considers the approximate joint diagonalization (AJD)
-of positive matrices. Given $n$ square symmetric positive matrices $C^i$,
+of positive matrices. Given $m$ square symmetric positive matrices $X_i$,
 it consists of solving the following problem:
 
 $$
-\\min_B \\frac{1}{2n} \\sum_{i=1}^n \\log | \\textrm{diag} (B C^i B^{\\top}) | - \\log | B C^i B^{\\top} |
+\\min_B \\frac{1}{2m} \\sum_{i=1}^m \\log | \\textrm{diag} (B X_i B^{\\top}) | - \\log | B X_i B^{\\top} |
 $$
 
 where | | stands for the matrix determinant and $\\textrm{diag}$ stands
@@ -25,11 +25,12 @@ This benchmark can be run using the following commands:
 .. code-block::
 
    $ pip install -U benchopt
-   $ git clone https://github.com/benchopt/benchmark_jointdiag
+   $ git clone https://github.com/pyriemann/benchmark_jointdiag
    $ benchopt run ./benchmark_jointdiag
 
 
-Use `benchopt run -h` for more details about these options, or visit https://benchopt.github.io/api.html.
+Use `benchopt run -h` for more details about these options,
+or visit https://benchopt.github.io/api.html.
 
 Troubleshooting
 ---------------
