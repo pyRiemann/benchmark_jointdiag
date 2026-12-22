@@ -2,7 +2,10 @@ from benchopt import BaseSolver
 from benchopt import safe_import_context
 
 with safe_import_context() as import_ctx:
-    from pyriemann.utils.ajd import ajd_pham
+    try:  # pyRiemann >= 0.13
+        from pyriemann.geometry.ajd import ajd_pham
+    except ImportError:
+        from pyriemann.utils.ajd import ajd_pham
 
 
 class Solver(BaseSolver):
