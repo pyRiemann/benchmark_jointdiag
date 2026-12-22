@@ -2,13 +2,12 @@ from benchopt import BaseSolver
 from benchopt import safe_import_context
 
 with safe_import_context() as import_ctx:
-    import pyriemann
-    if pyriemann.__version__ < "0.13":
-        from pyriemann.utils.ajd import rjd as jade
-        transpose_out = True
-    else:
+    try:  # pyRiemann >= 0.13
         from pyriemann.geometry.ajd import jade
         transpose_out = False
+    except ImportError:  # rjd returns the transposed diagonalizer
+        from pyriemann.utils.ajd import rjd as jade
+        transpose_out = True
 
 
 class Solver(BaseSolver):
