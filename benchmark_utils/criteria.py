@@ -20,12 +20,19 @@ def amari_distance(W, A):
     -------
     d : float
         The Amari distance, zero when ``W A`` is a permutation and scale
-        matrix.
+        matrix. It does not depend on the scaling of the rows of ``W``, and
+        is quadratic in the error of ``W``.
     """
     P = np.abs(W @ A) ** 2
+    P = P / P.max(axis=1, keepdims=True)  # rows of W defined up to scale
 
     def s(r):
-        return np.sum(np.sum(r, axis=1) / np.max(r, axis=1) - 1)
+        # entries but the largest of each row, over it: no cancellation
+        rows = np.arange(len(r))
+        i = np.argmax(r, axis=1)
+        others = r.copy()
+        others[rows, i] = 0
+        return np.sum(others.sum(axis=1) / r[rows, i])
 
     return (s(P) + s(P.T)) / (2 * P.shape[0])
 
@@ -38,10 +45,16 @@ def _diagonalized(B, C):
 def relative_gradient(B, C):
     """Relative gradient norm of Pham's objective, divided by ``sqrt(n)``.
 
-    The stopping criterion of qndiag: ``G = mean_i(D_i / diag(D_i)) - I``,
-    zero at a stationary point of the log-likelihood, independent of the
-    scale of the matrices and of the rows of ``B``.
+    The stopping criterion of qndiag, ``G = mean_i(D_i / diag(D_i)) - I``,
+    zero at a stationary point of the log-likelihood, computed after
+    scaling the rows of ``B`` to a unit mean of ``diag(D_i)``, so that it
+    depends neither on the scale of the matrices nor on that of the rows.
+    A candidate criterion for the algorithms that minimize this objective
+    without constraint (Pham, qndiag); it does not vanish at the limit of
+    the others.
     """
+    _, diags = _diagonalized(B, C)
+    B = B / np.sqrt(diags.mean(axis=0))[:, None]
     D, diags = _diagonalized(B, C)
     n = B.shape[0]
     G = np.mean(D / diags[:, :, None], axis=0) - np.eye(n)
@@ -87,7 +100,8 @@ def trajectory_criteria(C, iterates, crits):
     -------
     rows : list of dict
         For each iterate: ``crit``, the native criterion; ``step``, the
-        Amari distance to the previous iterate; ``step_corrected``;
+        Amari distance to the previous iterate; ``step_corrected``, the
+        estimate of ``dist_ref`` from the contraction of the steps;
         ``rel_grad``; ``off_diag``; its relative change ``off_change``;
         and ``dist_ref``, the Amari distance to the limit.
     """
@@ -111,7 +125,10 @@ def trajectory_criteria(C, iterates, crits):
                 change / off if off > 0 else (np.inf if change else 0.0)
             )
             if np.isfinite(prev["step"]):
-                row["step_corrected"] = corrected(row["step"], prev["step"])
+                # the Amari distance is quadratic in the error of B
+                row["step_corrected"] = (
+                    corrected(np.sqrt(row["step"]), np.sqrt(prev["step"])) ** 2
+                )
         rows.append(row)
         prev = {**row, "B": B}
     return rows

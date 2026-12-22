@@ -60,7 +60,7 @@ def test_pyriemann_trajectory(solver_class, ortho):
     n = len(solver.iterates)
     assert n == 31 or (n < 31 and solver.rows[-1]["crit"] == 0.0)
     assert np.isnan(solver.rows[0]["crit"])
-    assert solver.rows[-1]["dist_ref"] == 0.0
+    assert solver.rows[-1]["dist_ref"] < 1e-28  # B inv(B) is not exactly I
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         B, _ = solver_class.function(data["C"], eps=0, n_iter_max=5)

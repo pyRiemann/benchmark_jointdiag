@@ -70,3 +70,46 @@ def test_simulated_scale_and_cond():
     np.testing.assert_allclose(scaled["C"], 1e3 * base["C"])
     A = _data(cond=100.0)["A"]
     assert np.linalg.cond(A) == pytest.approx(100.0)
+
+
+def test_step_corrected_estimates_the_distance_to_the_limit():
+    """Linear convergence of matrices: B_k = expm(sum_{j<=k} r^j S) B_0."""
+    from scipy.linalg import expm
+
+    rng = np.random.RandomState(3)
+    S = rng.randn(4, 4)
+    S -= np.diag(np.diag(S))  # off-diagonal: not a row scaling
+    B0 = rng.randn(4, 4)
+    r = 0.6
+    partial = np.cumsum(r ** np.arange(80))
+    iterates = [expm(1e-2 * p * S) @ B0 for p in partial]
+    C = _data(noise_level=0.01)["C"]
+    rows = trajectory_criteria(C, iterates, [np.nan] * len(iterates))
+    for k in (5, 10, 15):
+        ratio = rows[k]["step_corrected"] / rows[k]["dist_ref"]
+        assert ratio == pytest.approx(1.0, rel=0.05)
+
+
+def test_criteria_do_not_depend_on_the_row_scaling_of_b():
+    """B is defined up to the scaling of its rows."""
+    rng = np.random.RandomState(4)
+    data = _data(noise_level=0.1)
+    B = rng.randn(4, 4)
+    L = np.diag([1e-3, 1.0, 10.0, 1e2])
+    for func in (relative_gradient, off_diag):
+        assert func(L @ B, data["C"]) == pytest.approx(func(B, data["C"]))
+    assert amari_distance(L @ B, data["A"]) == pytest.approx(
+        amari_distance(B, data["A"])
+    )
+
+
+def test_amari_distance_resolves_small_errors():
+    rng = np.random.RandomState(5)
+    E = rng.randn(4, 4)
+    E -= np.diag(np.diag(E))
+    # quadratic: twice the sum of the squared off-diagonal entries over 2n
+    expected = 2 * np.sum(E**2) / (2 * 4)
+    for t in (1e-4, 1e-10):
+        assert amari_distance(np.eye(4) + t * E, np.eye(4)) == pytest.approx(
+            t**2 * expected, rel=1e-3, abs=0
+        )
