@@ -58,7 +58,7 @@ def test_pyriemann_trajectory(solver_class, ortho):
     solver, data = _fit(solver_class, ortho)
     # jade stops by itself once all its rotations are exactly zero
     n = len(solver.iterates)
-    assert n == 31 or (n < 31 and solver.rows[-1]["crit"] == 0.0)
+    assert n == 31 or (solver_class is Jade and n < 31)
     assert np.isnan(solver.rows[0]["crit"])
     assert solver.rows[-1]["dist_ref"] < 1e-28  # B inv(B) is not exactly I
     with warnings.catch_warnings():
@@ -75,3 +75,33 @@ def test_pham_native_stop_rule():
     k = next(i for i, c in enumerate(crits) if c < eps)
     B, _ = ajd_pham(data["C"], eps=eps, n_iter_max=30)
     np.testing.assert_allclose(solver.iterates[k], B)
+
+
+def test_jade_replay_has_no_native_criterion():
+    """Replaying jade(eps=0) does not reproduce jade(eps): see Jade-eps."""
+    solver, _ = _fit(Jade, ortho=True)
+    assert all(np.isnan(row["crit"]) for row in solver.rows)
+
+
+@pytest.mark.parametrize("eps", [1e-2, 1e-6])
+def test_jade_eps_is_a_real_run(eps):
+    from pyriemann.geometry.ajd import jade
+
+    from benchmark_utils.criteria import amari_distance
+    from solvers.jade_eps import Solver as JadeEps
+
+    data = _data()
+    solver = JadeEps()
+    solver.save_parameters(eps=eps)
+    solver.set_objective(C=data["C"], ortho=True)
+    solver.run(None)
+    res = solver.get_result()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        B, _ = jade(data["C"], eps=eps)
+        B_lim, _ = jade(data["C"], eps=0, n_iter_max=1000)
+    np.testing.assert_allclose(res["B"], B)
+    assert res["row"]["dist_ref"] == pytest.approx(
+        amari_distance(B, np.linalg.inv(B_lim))
+    )
+    assert res["row"]["n_iter"] >= 1

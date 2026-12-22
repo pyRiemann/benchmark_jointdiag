@@ -71,6 +71,8 @@ class PyRiemannAJD(AJDSolver):
     """
 
     function = None  # jade, ajd_pham or uwedge of pyriemann.geometry.ajd
+    # whether the replay reproduces the stopping rule of the function
+    native_crit = True
 
     def trajectory(self, n_iter):
         func = type(self).function
@@ -82,4 +84,6 @@ class PyRiemannAJD(AJDSolver):
             crits.append(float(crit))
 
         func(self.C, eps=0, n_iter_max=n_iter, callback=record)
+        if not self.native_crit:
+            crits = [np.nan] * len(crits)
         return iterates, crits
