@@ -1,0 +1,79 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from reports.stopping_criteria import jade_eps_table, stops, summarize
+
+
+def _run(crit, err, solver="Pham", ortho=False, dataset="D"):
+    """Rows of one replayed run, as load() returns them."""
+    return pd.DataFrame(
+        {
+            "dataset_name": dataset,
+            "objective_name": f"Joint Diagonalization[ortho={ortho}]",
+            "solver_name": solver,
+            "idx_rep": 0,
+            "stop_val": np.arange(len(err)),
+            "crit": crit,
+            "step": np.nan,
+            "dist_ref": err,
+            "ref_iter": len(err) - 1,
+            "ref_converged": True,
+        }
+    )
+
+
+def test_stop_at_the_first_iterate_below_tol():
+    run = _run([np.nan, 1e-1, 1e-3, 1e-5], [1.0, 1e-2, 1e-4, 1e-8])
+    st = stops(run, tols=(1e-2, 1e-6)).set_index(["crit", "tol"])
+    assert st.loc[("crit", 1e-2), "k_stop"] == 2
+    assert st.loc[("crit", 1e-2), "err_stop"] == 1e-4
+    # never below: no stop, and no error at the stop
+    assert np.isnan(st.loc[("crit", 1e-6), "k_stop"])
+    assert np.isnan(st.loc[("crit", 1e-6), "err_stop"])
+    # a criterion that the run does not report gives no row
+    assert "step" not in st.index.get_level_values("crit")
+
+
+def test_qndiag_is_labelled_by_problem():
+    df = pd.concat(
+        [
+            _run([1e-1, 1e-3], [1e-1, 1e-6], solver="qndiag", ortho=True),
+            _run([1e-1, 1e-3], [1e-1, 1e-6], solver="qndiag"),
+            _run([1e-1, 1e-3], [1e-1, 1e-6], solver="Jade", ortho=True),
+        ]
+    )
+    algos = set(stops(df, tols=(1e-2,))["algo"])
+    assert algos == {"qndiag ortho", "qndiag", "Jade"}
+
+
+def test_summary_over_runs():
+    df = pd.concat(
+        [
+            _run([1e-1, 1e-3], [1e-1, 1e-6], dataset="D1"),
+            _run([1e-1, 1e-1], [1e-1, 1e-6], dataset="D2"),  # never stops
+        ]
+    )
+    summary = summarize(stops(df, tols=(1e-2,)))
+    row = summary.loc[("Pham", "crit", 1e-2)]
+    assert row["runs"] == 2
+    assert row["never_pct"] == 50
+    assert row["err_stop_median"] == pytest.approx(1e-6)
+    assert row["k_stop_median"] == 1
+
+
+def test_jade_eps_table():
+    df = pd.DataFrame(
+        {
+            "dataset_name": ["D", "D"],
+            "objective_name": ["Joint Diagonalization[ortho=True]"] * 2,
+            "solver_name": ["Jade-eps[eps=0.01]", "Jade-eps[eps=1e-08]"],
+            "idx_rep": 0,
+            "stop_val": 0,
+            "dist_ref": [1e-3, 1e-20],
+            "n_iter": [2.0, 7.0],
+        }
+    )
+    table = jade_eps_table(df).set_index("eps")
+    assert table.loc[1e-8, "dist_ref_max"] == 1e-20
+    assert table.loc[1e-2, "n_iter_median"] == 2
