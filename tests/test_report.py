@@ -77,3 +77,16 @@ def test_jade_eps_table():
     table = jade_eps_table(df).set_index("eps")
     assert table.loc[1e-8, "dist_ref_max"] == 1e-20
     assert table.loc[1e-2, "n_iter_median"] == 2
+
+
+def test_rel_grad_only_for_the_likelihood():
+    """Jade, U-WEDGE and qndiag ortho do not minimize Pham's likelihood:
+    its gradient does not vanish at their limits."""
+    df = pd.concat(
+        [
+            _run([1e-1, 1e-3], [1e-1, 1e-6], solver=s, ortho=o)
+            for s, o in [("U-WEDGE", False), ("qndiag", True), ("Pham", False)]
+        ]
+    ).assign(rel_grad=[1e-1, 1e-3] * 3)
+    st = stops(df, tols=(1e-2,))
+    assert set(st.loc[st["crit"] == "rel_grad", "algo"]) == {"Pham"}

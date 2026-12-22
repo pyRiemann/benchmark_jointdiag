@@ -22,6 +22,9 @@ import pandas as pd
 CRITERIA = ("crit", "step", "step_corrected", "rel_grad", "off_change")
 TOLS = tuple(10.0**-e for e in range(2, 17, 2))
 RUN = ["dataset_name", "objective_name", "solver_name", "idx_rep"]
+# the gradient of Pham's likelihood only vanishes at the limits of the
+# algorithms that minimize it
+LIKELIHOOD = ("Pham", "qndiag", "qndiag-package")
 
 
 def load(paths):
@@ -77,6 +80,8 @@ def stops(df, tols=TOLS):
         }
         for crit in CRITERIA:
             if crit not in run or run[crit].isna().all():
+                continue
+            if crit == "rel_grad" and common["algo"] not in LIKELIHOOD:
                 continue
             c = run[crit].to_numpy(float)
             for tol in tols:
