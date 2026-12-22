@@ -13,6 +13,15 @@ from solvers.qndiag import Solver as QNDiag
 from solvers.qndiag_package import Solver as QNDiagPackage
 from solvers.uwedge import Solver as UWedge
 
+SOLVERS = [
+    (Pham, False),
+    (UWedge, False),
+    (Jade, True),
+    (QNDiag, False),
+    (QNDiag, True),
+    (QNDiagPackage, False),
+]
+
 
 def _data(cond=None):
     return Dataset(
@@ -88,17 +97,7 @@ def test_native_stop_rule(solver_class, run):
         np.testing.assert_allclose(solver.iterates[k], run(data["C"], eps))
 
 
-@pytest.mark.parametrize(
-    "solver_class, ortho",
-    [
-        (Pham, False),
-        (UWedge, False),
-        (Jade, True),
-        (QNDiag, False),
-        (QNDiag, True),
-        (QNDiagPackage, False),
-    ],
-)
+@pytest.mark.parametrize("solver_class, ortho", SOLVERS)
 def test_limit_diagonalizes(solver_class, ortho):
     """Guards the convention D = B C B^T: a transposed B would not."""
     # an orthogonal mixing for the orthogonal problem
@@ -175,3 +174,28 @@ def test_qndiag_native_criterion():
     assert crits[-1] < 1e-8 < crits[0]
     # rel_grad does not vanish at the limit of the orthogonal problem
     assert ortho.rows[-1]["rel_grad"] > 1e-3
+
+
+@pytest.mark.parametrize("scale", [1e-3, 1e3])
+@pytest.mark.parametrize("solver_class, ortho", SOLVERS)
+def test_solvers_do_not_depend_on_the_scale(solver_class, ortho, scale):
+    """Stands for a scale axis in the grid: the criteria do not depend on the
+    scale of C nor on that of the rows of B, so the rows would repeat."""
+    from benchmark_utils.criteria import amari_distance
+
+    C = _data()["C"]
+    runs = []
+    for C_s in (C, scale * C):
+        solver = solver_class()
+        solver.n_iter_ref = 30
+        solver.set_objective(C=C_s, ortho=ortho)
+        runs.append(solver)
+    base, scaled = runs
+    # the cut at the fixed point depends on rounding: compare the prefix
+    for k in range(min(len(base.iterates), len(scaled.iterates))):
+        B_inv = np.linalg.inv(base.iterates[k])
+        # equal up to the scale of the rows: qndiag differs by 1e-8
+        assert amari_distance(scaled.iterates[k], B_inv) < 1e-12
+        crit = base.rows[k]["crit"]
+        if crit > 1e-6:  # the criterion of qndiag ortho is noise below
+            assert scaled.rows[k]["crit"] == pytest.approx(crit, rel=1e-6)

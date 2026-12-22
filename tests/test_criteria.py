@@ -65,9 +65,7 @@ def test_trajectory_criteria():
     )
 
 
-def test_simulated_scale_and_cond():
-    base, scaled = _data(noise_level=0.01), _data(noise_level=0.01, scale=1e3)
-    np.testing.assert_allclose(scaled["C"], 1e3 * base["C"])
+def test_simulated_cond():
     A = _data(cond=100.0)["A"]
     assert np.linalg.cond(A) == pytest.approx(100.0)
 
