@@ -1,7 +1,8 @@
-# Full grid, for Margaret: every iterate of 500 iterations (Pham: 200)
+# Full grid, for Margaret: every iterate, up to 5000 iterations or a fixed
+# point; Jade-eps runs once per eps
 # uv run benchopt run . --config configs/full.yml
 n-repetitions: 1  # deterministic
-max-runs: 600  # more than the recorded iterates: replay them all
+max-runs: 5100  # more than the recorded iterates: replay them all
 timeout: 7200
 
 dataset:

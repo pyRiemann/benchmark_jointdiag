@@ -31,7 +31,17 @@ class Solver(AJDSolver):
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", "Convergence not reached")
             # jade with eps=0 stops by itself once its rotations are zero
-            self.B_ref, _ = jade(C, eps=0, n_iter_max=self.n_iter_ref)
+            sweeps = []
+            self.B_ref, _ = jade(
+                C,
+                eps=0,
+                n_iter_max=self.n_iter_ref,
+                callback=lambda V, crit: sweeps.append(crit),
+            )
+        self.reference = {
+            "ref_iter": len(sweeps),
+            "ref_converged": len(sweeps) < self.n_iter_ref,
+        }
 
     def run(self, _):
         n_sweeps = []
@@ -49,4 +59,7 @@ class Solver(AJDSolver):
         row = trajectory_criteria(
             self.C, [self.B, self.B_ref], [np.nan, np.nan]
         )[0]
-        return {"B": self.B, "row": {**row, "n_iter": self.n_iter}}
+        return {
+            "B": self.B,
+            "row": {**row, "n_iter": self.n_iter, **self.reference},
+        }

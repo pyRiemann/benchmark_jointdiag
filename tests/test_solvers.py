@@ -2,7 +2,8 @@ import warnings
 
 import numpy as np
 import pytest
-from pyriemann.geometry.ajd import ajd_pham
+from pyriemann.geometry.ajd import ajd_pham, uwedge
+from qndiag import qndiag
 
 from datasets.simulated import Dataset
 from objective import Objective
@@ -13,12 +14,14 @@ from solvers.qndiag_package import Solver as QNDiagPackage
 from solvers.uwedge import Solver as UWedge
 
 
-def _data():
-    return Dataset(n_matrices=10, n_features=3, noise_level=0.01).get_data()
+def _data(cond=None):
+    return Dataset(
+        n_matrices=10, n_features=3, noise_level=0.01, cond=cond
+    ).get_data()
 
 
-def _fit(solver_class, ortho=False, n_iter_ref=30):
-    data = _data()
+def _fit(solver_class, ortho=False, n_iter_ref=30, cond=None):
+    data = _data(cond)
     solver = solver_class()
     solver.n_iter_ref = n_iter_ref
     solver.set_objective(C=data["C"], ortho=ortho)
@@ -38,7 +41,7 @@ def test_qndiag_replay_moves(ortho):
         return len(values) < 20
 
     solver.run(callback)
-    assert len(values) == 20
+    assert len(values) == min(20, len(solver.iterates))
     assert values[-1]["value"] < values[0]["value"] - 1e-3
     assert values[-1]["dist_ref"] < values[0]["dist_ref"]
 
@@ -56,9 +59,9 @@ def test_qndiag_package_matches_the_reimplementation():
 )
 def test_pyriemann_trajectory(solver_class, ortho):
     solver, data = _fit(solver_class, ortho)
-    # jade stops by itself once all its rotations are exactly zero
+    # shorter when the algorithm reaches a fixed point, or jade stops
     n = len(solver.iterates)
-    assert n == 31 or (solver_class is Jade and n < 31)
+    assert n == 31 or (n < 31 and solver.rows[0]["ref_converged"])
     assert np.isnan(solver.rows[0]["crit"])
     assert solver.rows[-1]["dist_ref"] < 1e-28  # B inv(B) is not exactly I
     with warnings.catch_warnings():
@@ -67,14 +70,41 @@ def test_pyriemann_trajectory(solver_class, ortho):
     np.testing.assert_allclose(solver.iterates[5], B)
 
 
-def test_pham_native_stop_rule():
+@pytest.mark.parametrize(
+    "solver_class, run",
+    [
+        (Pham, lambda C, eps: ajd_pham(C, eps=eps, n_iter_max=30)[0]),
+        (UWedge, lambda C, eps: uwedge(C, eps=eps, n_iter_max=30)[0]),
+        (QNDiagPackage, lambda C, eps: qndiag(C, tol=eps, max_iter=30)[0]),
+    ],
+)
+def test_native_stop_rule(solver_class, run):
     """The first iterate whose criterion is below eps is the one returned."""
-    solver, data = _fit(Pham)
+    solver, data = _fit(solver_class)
     crits = [row["crit"] for row in solver.rows]
-    eps = crits[2] * 1.0001
-    k = next(i for i, c in enumerate(crits) if c < eps)
-    B, _ = ajd_pham(data["C"], eps=eps, n_iter_max=30)
-    np.testing.assert_allclose(solver.iterates[k], B)
+    for j in [j for j in (0, 1, 2, 4) if np.isfinite(crits[j])][:3]:
+        eps = crits[j] * 1.0001
+        k = next(i for i, c in enumerate(crits) if c < eps)
+        np.testing.assert_allclose(solver.iterates[k], run(data["C"], eps))
+
+
+@pytest.mark.parametrize(
+    "solver_class, ortho",
+    [
+        (Pham, False),
+        (UWedge, False),
+        (Jade, True),
+        (QNDiag, False),
+        (QNDiag, True),
+        (QNDiagPackage, False),
+    ],
+)
+def test_limit_diagonalizes(solver_class, ortho):
+    """Guards the convention D = B C B^T: a transposed B would not."""
+    # an orthogonal mixing for the orthogonal problem
+    solver, _ = _fit(solver_class, ortho, cond=1.0 if ortho else None)
+    first, last = solver.rows[0], solver.rows[-1]
+    assert last["off_diag"] < first["off_diag"] / 10
 
 
 def test_jade_replay_has_no_native_criterion():
@@ -105,3 +135,39 @@ def test_jade_eps_is_a_real_run(eps):
         amari_distance(B, np.linalg.inv(B_lim))
     )
     assert res["row"]["n_iter"] >= 1
+
+
+@pytest.mark.parametrize("solver_class", [Pham, QNDiag, QNDiagPackage])
+def test_record_stops_at_a_fixed_point(solver_class):
+    solver, _ = _fit(solver_class, n_iter_ref=5000)
+    assert len(solver.iterates) < 5001
+    row = solver.rows[0]
+    assert row["ref_converged"] and row["ref_iter"] == len(solver.iterates) - 1
+    assert row["ref_step"] < 1e-28
+
+
+def test_rows_report_an_unconverged_reference():
+    solver, _ = _fit(UWedge, n_iter_ref=3)
+    for row in solver.rows:
+        assert not row["ref_converged"] and row["ref_iter"] == 3
+        assert row["ref_step"] > 1e-12
+        assert row["ref_crit"] == solver.rows[-1]["crit"]
+        assert row["ref_rel_grad"] == solver.rows[-1]["rel_grad"]
+
+
+def test_qndiag_native_criterion():
+    """Its gradient norm: as the package, and G - G^T for ortho."""
+    package, _ = _fit(QNDiagPackage)
+    reimplementation, _ = _fit(QNDiag)
+    # equal above rounding: the iterates differ by about 1e-15
+    ks = [k for k, row in enumerate(package.rows) if row["crit"] > 1e-8]
+    assert len(ks) >= 3
+    for k in ks:
+        assert reimplementation.rows[k]["crit"] == pytest.approx(
+            package.rows[k]["crit"], rel=1e-6
+        )
+    ortho, _ = _fit(QNDiag, ortho=True, n_iter_ref=200)
+    crits = [row["crit"] for row in ortho.rows[:-1]]
+    assert crits[-1] < 1e-8 < crits[0]
+    # rel_grad does not vanish at the limit of the orthogonal problem
+    assert ortho.rows[-1]["rel_grad"] > 1e-3

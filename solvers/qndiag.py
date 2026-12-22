@@ -4,7 +4,7 @@ with safe_import_context() as import_ctx:
     import numpy as np
     from scipy.linalg import expm
 
-    from benchmark_utils.solver import AJDSolver
+    from benchmark_utils.solver import AJDSolver, at_fixed_point
 
 
 def loss_proxy(C, B):
@@ -65,7 +65,7 @@ class Solver(AJDSolver):
             Bu, _, Bv = np.linalg.svd(B)
             B = Bu @ Bv.T
 
-        iterates = [B]
+        iterates, crits = [B], []
         obj = loss_proxy(C, B)
 
         for _ in range(n_iter):
@@ -76,6 +76,9 @@ class Solver(AJDSolver):
 
             if self.ortho_problem:
                 G = G - G.T
+            # criterion of the current iterate: its gradient norm, as the
+            # package of qndiag (which stops when it is below tol)
+            crits.append(np.linalg.norm(G) / np.sqrt(n_features))
 
             # Hessian coefficients
             h = np.average(diags[:, None, :] / diags[:, :, None], axis=0)
@@ -91,5 +94,7 @@ class Solver(AJDSolver):
 
             _, B, obj, _ = _linesearch(D, B, direction, obj)
             iterates.append(B)
+            if at_fixed_point(iterates):
+                break
 
-        return iterates, [np.nan] * len(iterates)
+        return iterates, [*crits, np.nan]  # not computed for the last one

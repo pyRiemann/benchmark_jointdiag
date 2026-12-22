@@ -9,4 +9,3 @@ with safe_import_context() as import_ctx:
 class Solver(PyRiemannAJD):
     name = "Pham"
     function = ajd_pham
-    n_iter_ref = 200  # second order: at machine precision long before
