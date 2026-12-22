@@ -120,7 +120,8 @@ def test_jade_eps_is_a_real_run(eps):
     from benchmark_utils.criteria import amari_distance
     from solvers.jade_eps import Solver as JadeEps
 
-    data = _data()
+    # 4 x 4: jade(eps=0) does not reach exactly zero rotations
+    data = Dataset(n_matrices=20, n_features=4, noise_level=0.01).get_data()
     solver = JadeEps()
     solver.save_parameters(eps=eps)
     solver.set_objective(C=data["C"], ortho=True)
@@ -135,6 +136,9 @@ def test_jade_eps_is_a_real_run(eps):
         amari_distance(B, np.linalg.inv(B_lim))
     )
     assert res["row"]["n_iter"] >= 1
+    # jade(eps=0) never stops by itself: the reference is cut at its fixed
+    # point, as the replay of Jade
+    assert res["row"]["ref_converged"] and res["row"]["ref_iter"] < 100
 
 
 @pytest.mark.parametrize("solver_class", [Pham, QNDiag, QNDiagPackage])

@@ -46,6 +46,9 @@ Run
    $ uv run benchopt run . --config configs/smoke.yml  # a few seconds
    $ uv run benchopt run .
 
+benchopt caches the results of each solver, and the cache does not see a
+change in ``benchmark_utils``: after one, add ``--no-cache``.
+
 Use ``benchopt run -h`` for more details about these options,
 or visit https://benchopt.github.io/stable/user_guide/API_ref.html.
 
