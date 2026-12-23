@@ -1,14 +1,5 @@
-from benchopt import BaseSolver, safe_import_context
-
-with safe_import_context() as import_ctx:
-    try:  # pyRiemann >= 0.13
-        from pyriemann.geometry.ajd import jade
-
-        transpose_out = False
-    except ImportError:  # rjd returns the transposed diagonalizer
-        from pyriemann.utils.ajd import rjd as jade
-
-        transpose_out = True
+from benchopt import BaseSolver
+from pyriemann.geometry.ajd import jade
 
 
 class Solver(BaseSolver):
@@ -28,8 +19,6 @@ class Solver(BaseSolver):
 
     def run(self, n_iter):
         self.B, _ = jade(self.C, n_iter_max=n_iter)
-        if transpose_out:
-            self.B = self.B.T
 
     def get_result(self):
         return {"B": self.B}

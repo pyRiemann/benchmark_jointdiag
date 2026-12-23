@@ -1,10 +1,5 @@
-from benchopt import BaseSolver, safe_import_context
-
-with safe_import_context() as import_ctx:
-    try:  # pyRiemann >= 0.12
-        from pyriemann.geometry.ajd import uwedge
-    except ImportError:
-        from pyriemann.utils.ajd import uwedge
+from benchopt import BaseSolver
+from pyriemann.geometry.ajd import uwedge
 
 
 class Solver(BaseSolver):

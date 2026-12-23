@@ -1,8 +1,6 @@
-from benchopt import BaseSolver, safe_import_context
-
-with safe_import_context() as import_ctx:
-    import numpy as np
-    from scipy.linalg import expm
+import numpy as np
+from benchopt import BaseSolver
+from scipy.linalg import expm
 
 
 def loss_proxy(C, B):
