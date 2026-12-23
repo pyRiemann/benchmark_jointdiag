@@ -1,23 +1,8 @@
-from benchopt import BaseSolver
 from pyriemann.geometry.ajd import uwedge
 
+from benchmark_utils.solver import PyRiemannAJD
 
-class Solver(BaseSolver):
+
+class Solver(PyRiemannAJD):
     name = "U-WEDGE"
-
-    install_cmd = "conda"
-    requirements = ["pyriemann"]
-
-    def set_objective(self, C, ortho):
-        self.C = C
-        self.ortho = ortho
-
-    def skip(self):
-        if self.objective_.ortho:
-            return "U-WEDGE does not support orthogonal constraint."
-
-    def run(self, n_iter):
-        self.B, _ = uwedge(self.C, n_iter_max=n_iter)
-
-    def get_result(self):
-        return {"B": self.B}
+    function = uwedge

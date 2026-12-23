@@ -1,36 +1,13 @@
 import numpy as np
 from benchopt import BaseObjective
 
-
-def amari_distance(W, A):
-    """
-    Computes the Amari distance between two matrices W and A.
-    It cancels when WA is a permutation and scale matrix.
-
-    Parameters
-    ----------
-    W : ndarray, shape (n_features, n_features)
-        Input matrix
-
-    A : ndarray, shape (n_features, n_features)
-        Input matrix
-
-    Returns
-    -------
-    d : float
-        The Amari distance
-    """
-    P = np.dot(W, A)
-
-    def s(r):
-        return np.sum(np.sum(r**2, axis=1) / np.max(r**2, axis=1) - 1)
-
-    return (s(np.abs(P)) + s(np.abs(P.T))) / (2 * P.shape[0])
+from benchmark_utils.criteria import amari_distance
 
 
 class Objective(BaseObjective):
     min_benchopt_version = "1.11"
     name = "Joint Diagonalization"
+    url = "https://github.com/pyRiemann/benchmark_jointdiag"
 
     parameters = {"ortho": [False, True]}
 
@@ -39,9 +16,14 @@ class Objective(BaseObjective):
         self.A = A
 
     def get_one_result(self):
-        return {"B": np.eye(self.C.shape[1])}
+        return {"B": np.eye(self.C.shape[1]), "row": None}
 
-    def evaluate_result(self, B):
+    def evaluate_result(self, B, row=None):
+        """Pham's negative log-likelihood, errors and criteria of ``B``.
+
+        ``row``: the candidate stopping criteria of ``B`` and its Amari
+        distance to the limit of its run, computed by the solver.
+        """
         if self.ortho:
             is_ortho = (
                 np.linalg.norm(B @ B.T - np.eye(len(B)), ord=np.inf) < 1e-6
@@ -55,9 +37,16 @@ class Objective(BaseObjective):
         for Di in D:
             nll -= np.linalg.slogdet(Di)[1]
         nll /= 2 * n_matrices
+        row = row or {}
+        # benchopt drops the runs whose monitored value is NaN
+        monitor = row.get("dist_ref", 0.0)
         return {
             "value": nll,  # negative log-likelihood
-            "Amari distance": amari_distance(B, self.A),
+            "Amari distance": (
+                np.nan if self.A is None else amari_distance(B, self.A)
+            ),
+            **row,
+            "monitor": monitor,
         }
 
     def get_objective(self):

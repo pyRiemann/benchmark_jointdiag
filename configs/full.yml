@@ -1,0 +1,11 @@
+# Full grid: every iterate, up to 5000 iterations or a fixed point; Jade-eps
+# runs once per eps. On a SLURM cluster, see configs/parallel_slurm.yml.
+n-repetitions: 1  # deterministic
+max-runs: 5100  # more than the recorded iterates: replay them all
+timeout: 7200
+
+dataset:
+  # cond 1: orthogonal mixing; no scale axis: the solvers and the criteria
+  # do not depend on it (test_solvers_do_not_depend_on_the_scale)
+  - "Simulated[n_matrices=[20,100],n_features=[5,10,20],noise_level=[0.01,0.1],cond=[None,1.0,100.0]]"
+  - "BNCI2014_001[subject=[1,2,3,4,5,6,7,8,9],kind=[csp,ajdc]]"

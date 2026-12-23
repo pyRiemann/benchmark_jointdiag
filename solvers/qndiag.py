@@ -1,6 +1,7 @@
 import numpy as np
-from benchopt import BaseSolver
 from scipy.linalg import expm
+
+from benchmark_utils.solver import AJDSolver, at_fixed_point
 
 
 def loss_proxy(C, B):
@@ -13,9 +14,9 @@ def loss_proxy(C, B):
     return obj
 
 
-class Solver(BaseSolver):
+class Solver(AJDSolver):
     name = "qndiag"
-    sampling_strategy = "callback"
+    ortho = None  # both problems
 
     references = [
         (
@@ -27,11 +28,7 @@ class Solver(BaseSolver):
         )
     ]
 
-    def set_objective(self, C, ortho):
-        self.C = C
-        self.ortho = ortho
-
-    def run(self, callback):
+    def trajectory(self, n_iter):
         lambda_min = 1e-4
         n_ls_tries = 10
 
@@ -42,7 +39,7 @@ class Solver(BaseSolver):
             _, p, _ = D.shape
             step = 1.0
             for _ in range(n_ls_tries):
-                if self.ortho:
+                if self.ortho_problem:
                     M = expm(step * direction)
                 else:
                     M = np.eye(p) + step * direction
@@ -61,26 +58,29 @@ class Solver(BaseSolver):
         d, p = np.linalg.eigh(C_mean)
         B = p.T / np.sqrt(d[:, None])
 
-        if self.ortho:
+        if self.ortho_problem:
             Bu, _, Bv = np.linalg.svd(B)
             B = Bu @ Bv.T
 
-        self.B = B
+        iterates, crits = [B], []
         obj = loss_proxy(C, B)
 
-        while callback():
+        for _ in range(n_iter):
             # Gradient
             D = B @ C @ B.T  # diagonalization with B
             diags = np.diagonal(D, axis1=1, axis2=2)
             G = np.average(D / diags[:, :, None], axis=0) - np.eye(n_features)
 
-            if self.ortho:
+            if self.ortho_problem:
                 G = G - G.T
+            # criterion of the current iterate: its gradient norm, as the
+            # package of qndiag (which stops when it is below tol)
+            crits.append(np.linalg.norm(G) / np.sqrt(n_features))
 
             # Hessian coefficients
             h = np.average(diags[:, None, :] / diags[:, :, None], axis=0)
 
-            if self.ortho:
+            if self.ortho_problem:
                 det = h + h.T - 2
                 det[det < lambda_min] = lambda_min  # Regularize
                 direction = -G / det
@@ -90,8 +90,8 @@ class Solver(BaseSolver):
                 direction = -(G * h.T - G.T) / det
 
             _, B, obj, _ = _linesearch(D, B, direction, obj)
-            # the callback evaluates get_result(), that is self.B
-            self.B = B
+            iterates.append(B)
+            if at_fixed_point(iterates):
+                break
 
-    def get_result(self):
-        return {"B": self.B}
+        return iterates, [*crits, np.nan]  # not computed for the last one

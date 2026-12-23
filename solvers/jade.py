@@ -1,24 +1,13 @@
-from benchopt import BaseSolver
 from pyriemann.geometry.ajd import jade
 
+from benchmark_utils.solver import PyRiemannAJD
 
-class Solver(BaseSolver):
+
+class Solver(PyRiemannAJD):
     name = "Jade"
-
-    install_cmd = "conda"
-    requirements = ["pyriemann"]
+    function = jade
+    ortho = True
     test_config = {"objective": {"ortho": True}}  # only orthogonal
-
-    def set_objective(self, C, ortho):
-        self.C = C
-        self.ortho = ortho
-
-    def skip(self):
-        if not self.objective_.ortho:
-            return "Jade supports only orthogonal constraint."
-
-    def run(self, n_iter):
-        self.B, _ = jade(self.C, n_iter_max=n_iter)
-
-    def get_result(self):
-        return {"B": self.B}
+    # jade tests the sines of a sweep before applying it and, with eps > 0,
+    # skips the rotations below eps: its rule is measured by Jade-eps
+    native_crit = False

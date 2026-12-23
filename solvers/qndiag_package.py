@@ -1,8 +1,10 @@
-from benchopt import BaseSolver
+import numpy as np
 from qndiag import qndiag
 
+from benchmark_utils.solver import AJDSolver
 
-class Solver(BaseSolver):
+
+class Solver(AJDSolver):
     """qndiag from its package, to compare with solvers/qndiag.py."""
 
     name = "qndiag-package"
@@ -15,17 +17,11 @@ class Solver(BaseSolver):
         )
     ]
 
-    def set_objective(self, C, ortho):
-        self.C = C
-        self.ortho = ortho
-
-    def skip(self):
-        if self.objective_.ortho:
-            return "The qndiag package does not support orthogonal constraint."
-
-    def run(self, n_iter):
-        # returns (B, infos), not (D, B, infos) as its docstring says
-        self.B, _ = qndiag(self.C, max_iter=n_iter, tol=0)
-
-    def get_result(self):
-        return {"B": self.B}
+    def trajectory(self, n_iter):
+        # returns (B, infos), not (D, B, infos) as its docstring says;
+        # B_list holds the iterates before each step
+        B, infos = qndiag(self.C, max_iter=n_iter, tol=0, return_B_list=True)
+        n = self.C.shape[1]
+        # its criterion, the relative gradient norm of each iterate but B
+        crits = [g / np.sqrt(n) for g in infos["gradient_list"]]
+        return [*infos["B_list"], B], [*crits, np.nan]

@@ -14,6 +14,12 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
+eeg = [
+    "moabb>=1.7.2",
+]
+slurm = [
+    "submitit>=1.5.4",
+]
 
 [tool.uv.sources]
 pyriemann = { git = "https://github.com/sylvchev/pyRiemann", branch = "feature/ajd-callback" }
