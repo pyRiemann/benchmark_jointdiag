@@ -4,6 +4,8 @@ Shared by ``reports/`` and the custom plots of ``plots/``, on the results
 of benchopt as ``results_frame`` returns them.
 """
 
+import re
+
 import numpy as np
 import pandas as pd
 
@@ -13,6 +15,20 @@ RUN = ["dataset_name", "objective_name", "solver_name", "idx_rep"]
 # the gradient of Pham's likelihood only vanishes at the limits of the
 # algorithms that minimize it
 LIKELIHOOD = ("Pham", "qndiag", "qndiag-package")
+
+
+def family(dataset):
+    """Family of a dataset: Simulated, or BNCI2014_001 with its use case."""
+    name = dataset.split("[")[0]
+    kind = re.search(r"kind=(\w+)", dataset)
+    return f"{name} {kind[1]}" if kind else name
+
+
+def algorithms(df):
+    """Algorithms of the replayed runs, as ``stops`` labels them."""
+    runs = df[~df["solver_name"].str.startswith("Jade-eps")]
+    runs = runs.drop_duplicates(["solver_name", "objective_name"])
+    return sorted(set(map(_algo, runs["solver_name"], runs["objective_name"])))
 
 
 def _algo(solver, objective):
@@ -46,7 +62,7 @@ def stops(df, tols=TOLS):
         err = run["dist_ref"].to_numpy(float)
         common = {
             "dataset": dataset,
-            "family": dataset.split("[")[0],
+            "family": family(dataset),
             "algo": _algo(solver, objective),
             "rep": rep,
             "ref_iter": run["ref_iter"].iloc[0],
