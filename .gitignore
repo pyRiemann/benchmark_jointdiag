@@ -25,3 +25,6 @@ coverage.xml
 
 # cluster-specific copies of configs/parallel_slurm.yml
 configs/*.local.yml
+
+# compiled report (typst compile docs/report/report.typ)
+docs/report/report.pdf

@@ -66,3 +66,17 @@ of the installed version in ``.agents/skills`` (and ``.claude/skills``).
    :target: https://github.com/pyRiemann/benchmark_jointdiag/actions
 .. |Python 3.12+| image:: https://img.shields.io/badge/python-3.12%2B-blue
    :target: https://www.python.org/downloads/release/python-3120/
+
+Report
+------
+
+The report *Stopping criteria of the joint diagonalization algorithms of
+pyRiemann*, which proposes a stopping rule, a tolerance and a maximum number
+of iterations for each AJD function of pyRiemann, is attached as a PDF to the
+release
+`report-2026-12-23 <https://github.com/pyRiemann/benchmark_jointdiag/releases/tag/report-2026-12-23>`_,
+with the HTML page of benchopt that shows the same data.
+Its sources are in `docs/report <docs/report>`_: the tables read
+``docs/report/data/*.csv``, written by
+``uv run python -m reports.stopping_criteria <results> --out docs/report/data``,
+and the figures come from ``docs/report/figures/fig_*.py <results>``.

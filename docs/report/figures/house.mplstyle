@@ -1,0 +1,43 @@
+# Default look of house_style. Hex colours have no leading hash: it starts a comment.
+font.family: serif
+font.serif: DejaVu Serif
+mathtext.fontset: dejavuserif
+font.size: 6.5
+axes.titlesize: 7.0
+axes.titlelocation: left
+axes.titlepad: 4.0
+axes.labelsize: 6.5
+axes.labelpad: 3.0
+xtick.labelsize: 6.5
+ytick.labelsize: 6.5
+legend.fontsize: 6.5
+legend.title_fontsize: 6.5
+figure.titlesize: 7.0
+
+axes.linewidth: 0.6
+axes.spines.top: False
+axes.spines.right: False
+axes.grid: False
+axes.unicode_minus: True
+xtick.direction: out
+ytick.direction: out
+xtick.major.size: 2.5
+ytick.major.size: 2.5
+xtick.major.width: 0.6
+ytick.major.width: 0.6
+xtick.major.pad: 2.0
+ytick.major.pad: 2.0
+
+lines.linewidth: 1.0
+lines.markersize: 3.4
+lines.solid_capstyle: round
+lines.solid_joinstyle: round
+legend.frameon: False
+
+figure.facecolor: white
+axes.facecolor: white
+figure.constrained_layout.use: True
+savefig.bbox: standard
+savefig.facecolor: white
+pdf.fonttype: 42
+svg.fonttype: none
