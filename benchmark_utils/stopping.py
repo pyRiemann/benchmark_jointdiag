@@ -159,3 +159,26 @@ def results_frame(df):
         if f"{kind}_full_name" in df:
             df[f"{kind}_name"] = df[f"{kind}_full_name"]
     return df
+
+
+def reference_table(df):
+    """Per algorithm, how the limit of its runs, the reference, was reached:
+    runs at a fixed point or stopped by the algorithm, iterations, and the
+    largest last step and relative gradient of the other runs."""
+    runs = df[~df["solver_name"].str.startswith("Jade-eps")]
+    runs = runs.drop_duplicates(RUN).copy()
+    runs["algo"] = list(
+        map(_algo, runs["solver_name"], runs["objective_name"])
+    )
+    capped = runs[~runs["ref_converged"].astype(bool)]
+    table = runs.groupby("algo").agg(
+        runs=("ref_iter", "size"),
+        converged=("ref_converged", "sum"),
+        iter_median=("ref_iter", "median"),
+        iter_max=("ref_iter", "max"),
+    )
+    last = capped.groupby("algo").agg(
+        capped_step_max=("ref_step", "max"),
+        capped_rel_grad_max=("ref_rel_grad", "max"),
+    )
+    return table.join(last).reset_index()

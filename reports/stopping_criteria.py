@@ -10,7 +10,7 @@ iteration. ``Jade-eps`` runs ``jade(eps)`` for real, one row per ``eps``.
 
 RESULTS are parquet files of benchopt or folders of them. Writes, in
 ``outputs/report/``, ``stops.csv`` (one row per run, criterion and
-tolerance), ``summary.csv`` and ``jade_eps.csv``.
+tolerance), ``summary.csv``, ``jade_eps.csv`` and ``references.csv``.
 """
 
 import argparse
@@ -20,6 +20,7 @@ import pandas as pd
 
 from benchmark_utils.stopping import (
     jade_eps_table,
+    reference_table,
     results_frame,
     stops,
     summarize,
@@ -49,6 +50,7 @@ def main():
     st.to_csv(out / "stops.csv", index=False)
     summarize(st).to_csv(out / "summary.csv")
     jade_eps_table(df).to_csv(out / "jade_eps.csv", index=False)
+    reference_table(df).to_csv(out / "references.csv", index=False)
     print(f"{len(st)} stops written in {out}")
 
 

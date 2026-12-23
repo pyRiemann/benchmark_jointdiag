@@ -2,7 +2,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from benchmark_utils.stopping import jade_eps_table, stops, summarize
+from benchmark_utils.stopping import (
+    jade_eps_table,
+    reference_table,
+    stops,
+    summarize,
+)
 
 
 def _run(crit, err, solver="Pham", ortho=False, dataset="D"):
@@ -90,3 +95,17 @@ def test_rel_grad_only_for_the_likelihood():
     ).assign(rel_grad=[1e-1, 1e-3] * 3)
     st = stops(df, tols=(1e-2,))
     assert set(st.loc[st["crit"] == "rel_grad", "algo"]) == {"Pham"}
+
+
+def test_reference_table():
+    converged = _run([1e-1, 1e-3], [1e-1, 0.0], dataset="D1")
+    capped = _run([1e-1, 1e-3], [1e-1, 0.0], dataset="D2")
+    capped["ref_converged"] = False
+    df = pd.concat([converged, capped])
+    df["ref_step"] = np.where(df["dataset_name"] == "D2", 1e-22, 0.0)
+    df["ref_rel_grad"] = np.nan
+    row = reference_table(df).set_index("algo").loc["Pham"]
+    assert row["runs"] == 2
+    assert row["converged"] == 1
+    # the last step of the capped run only
+    assert row["capped_step_max"] == 1e-22
