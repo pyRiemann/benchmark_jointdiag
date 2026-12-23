@@ -56,7 +56,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "benchopt", specifier = ">=1.11.0" },
-    { name = "pyriemann", git = "https://github.com/pyRiemann/pyRiemann?branch=master" },
+    { name = "pyriemann", git = "https://github.com/sylvchev/pyRiemann?branch=feature%2Fajd-callback" },
     { name = "qndiag", specifier = ">=0.1" },
 ]
 
@@ -1347,7 +1347,7 @@ wheels = [
 [[package]]
 name = "pyriemann"
 version = "0.13.dev0"
-source = { git = "https://github.com/pyRiemann/pyRiemann?branch=master#98bcc2d7c6f78544daebe0fb420680073d74fe60" }
+source = { git = "https://github.com/sylvchev/pyRiemann?branch=feature%2Fajd-callback#267d6fa828690997188cb11a0a43ded6379e9234" }
 dependencies = [
     { name = "array-api-compat" },
     { name = "array-api-extra" },
