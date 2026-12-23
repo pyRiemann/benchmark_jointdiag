@@ -25,7 +25,6 @@ class Dataset(BaseDataset):
         self.noise_level = noise_level
         self.cond = cond  # conditioning of the mixing matrix, None random
         self.random_state = random_state
-        self._used_seed = None
 
     def get_data(self):
         rng = np.random.RandomState(self.random_state)
