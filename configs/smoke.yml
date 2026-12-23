@@ -1,0 +1,8 @@
+# Smoke run, a few seconds:
+# uv run benchopt run . --config configs/smoke.yml
+n-repetitions: 1
+max-runs: 10
+timeout: 20
+
+dataset:
+  - "Simulated[n_matrices=20,n_features=4,noise_level=0.01]"

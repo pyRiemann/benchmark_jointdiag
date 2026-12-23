@@ -1,7 +1,7 @@
 Benchmark repository for Approximate Joint Diagonalization
 ==========================================================
 
-|Build Status| |Python 3.6+|
+|Build Status| |Python 3.12+|
 
 `BenchOpt` is a package to simplify and make more transparent and
 reproducible the comparisons of optimization algorithms.
@@ -17,33 +17,45 @@ where | | stands for the matrix determinant and $\\textrm{diag}$ stands
 for the operator that keeps only the diagonal elements of a matrix. Optionally,
 the matrix $B$ can be enforced to be orthogonal.
 
+This repository is a fork of
+`benchopt/benchmark_jointdiag <https://github.com/benchopt/benchmark_jointdiag>`_,
+maintained by pyRiemann to benchmark the stopping criteria and default
+parameters of its AJD algorithms.
+
 Install
---------
+-------
 
-This benchmark can be run using the following commands:
-
-.. code-block::
-
-   $ pip install -U benchopt
-   $ git clone https://github.com/pyriemann/benchmark_jointdiag
-   $ benchopt run ./benchmark_jointdiag
-
-
-Use `benchopt run -h` for more details about these options,
-or visit https://benchopt.github.io/api.html.
-
-Troubleshooting
----------------
-
-If you run into some errors when running the examples present in this Readme,
-try installing the development version of `benchopt`:
+Dependencies are managed by `uv <https://docs.astral.sh/uv/>`_
+(``pyproject.toml``, ``uv.lock``); ``benchopt install`` and its conda
+environments are not needed.
 
 .. code-block::
 
-  $ pip install -U git+https://github.com/benchopt/benchopt
+   $ git clone https://github.com/pyRiemann/benchmark_jointdiag
+   $ cd benchmark_jointdiag
+   $ uv sync
 
+Run
+---
 
-.. |Build Status| image:: https://github.com/benchopt/benchmark_jointdiag/workflows/Tests/badge.svg
-   :target: https://github.com/benchopt/benchmark_jointdiag/actions
-.. |Python 3.6+| image:: https://img.shields.io/badge/python-3.6%2B-blue
-   :target: https://www.python.org/downloads/release/python-360/
+``benchopt run`` uses the current environment by default, so run it through
+``uv run``:
+
+.. code-block::
+
+   $ uv run benchopt run . --config configs/smoke.yml  # a few seconds
+   $ uv run benchopt run .
+
+Use ``benchopt run -h`` for more details about these options,
+or visit https://benchopt.github.io/stable/user_guide/API_ref.html.
+
+Tests: ``uv run pytest``, and the checks of benchopt,
+``uv run benchopt test . --skip-install``.
+
+For coding agents, ``uv run benchopt sync-skills`` installs the benchopt skill
+of the installed version in ``.agents/skills`` (and ``.claude/skills``).
+
+.. |Build Status| image:: https://github.com/pyRiemann/benchmark_jointdiag/actions/workflows/main.yml/badge.svg
+   :target: https://github.com/pyRiemann/benchmark_jointdiag/actions
+.. |Python 3.12+| image:: https://img.shields.io/badge/python-3.12%2B-blue
+   :target: https://www.python.org/downloads/release/python-3120/
