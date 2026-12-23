@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from reports.stopping_criteria import jade_eps_table, stops, summarize
+from benchmark_utils.stopping import jade_eps_table, stops, summarize
 
 
 def _run(crit, err, solver="Pham", ortho=False, dataset="D"):
