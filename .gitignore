@@ -17,3 +17,8 @@ coverage.xml
 
 # uv
 .venv/
+
+# benchopt agent skill, synced from the installed benchopt by
+# `uv run benchopt sync-skills`
+.agents/skills/using-benchopt
+.claude/skills/using-benchopt

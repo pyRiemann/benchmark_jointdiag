@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from conftest import get_data
 
 from benchmark_utils.criteria import (
     amari_distance,
@@ -8,13 +9,12 @@ from benchmark_utils.criteria import (
     relative_gradient,
     trajectory_criteria,
 )
-from datasets.simulated import Dataset
 
 
 def _data(noise_level=0.0, **kwargs):
-    return Dataset(
+    return get_data(
         n_matrices=10, n_features=4, noise_level=noise_level, **kwargs
-    ).get_data()
+    )
 
 
 def test_amari_distance_zero_for_permutation_and_scale():

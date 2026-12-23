@@ -1,10 +1,7 @@
-from benchopt import safe_import_context
+import numpy as np
+from scipy.linalg import expm
 
-with safe_import_context() as import_ctx:
-    import numpy as np
-    from scipy.linalg import expm
-
-    from benchmark_utils.solver import AJDSolver, at_fixed_point
+from benchmark_utils.solver import AJDSolver, at_fixed_point
 
 
 def loss_proxy(C, B):

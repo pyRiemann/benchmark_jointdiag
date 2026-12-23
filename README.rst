@@ -60,7 +60,11 @@ with ``benchopt merge``:
 Use ``benchopt run -h`` for more details about these options,
 or visit https://benchopt.github.io/stable/user_guide/API_ref.html.
 
-Tests: ``uv run pytest``.
+Tests: ``uv run pytest``, and the checks of benchopt,
+``uv run benchopt test . --skip-install``.
+
+For coding agents, ``uv run benchopt sync-skills`` installs the benchopt skill
+of the installed version in ``.agents/skills`` (and ``.claude/skills``).
 
 .. |Build Status| image:: https://github.com/pyRiemann/benchmark_jointdiag/actions/workflows/main.yml/badge.svg
    :target: https://github.com/pyRiemann/benchmark_jointdiag/actions

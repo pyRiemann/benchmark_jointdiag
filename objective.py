@@ -11,9 +11,6 @@ class Objective(BaseObjective):
 
     parameters = {"ortho": [False, True]}
 
-    def __init__(self, ortho=False):
-        self.ortho = ortho
-
     def set_data(self, C, A):
         self.C = C
         self.A = A

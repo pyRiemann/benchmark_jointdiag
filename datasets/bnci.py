@@ -1,7 +1,7 @@
-from benchopt import BaseDataset, safe_import_context
+import moabb  # noqa: F401, used by bnci_matrices: dependency group eeg
+from benchopt import BaseDataset
 
-with safe_import_context() as import_ctx:
-    from benchmark_utils.eeg import bnci_matrices
+from benchmark_utils.eeg import bnci_matrices
 
 
 class Dataset(BaseDataset):
@@ -9,11 +9,8 @@ class Dataset(BaseDataset):
 
     name = "BNCI2014_001"
 
+    requirements = ["pip::moabb"]
     parameters = {"subject": [1], "kind": ["csp", "ajdc"]}
-
-    def __init__(self, subject=1, kind="csp"):
-        self.subject = subject
-        self.kind = kind
 
     def get_data(self):
         # no ground truth mixing matrix
