@@ -23,8 +23,8 @@
     about $10^6$ times the tolerance, U-WEDGE's is early or late depending
     on the tolerance. The distance between successive iterates, corrected
     by its observed contraction $hat(rho) \/ (1 - hat(rho))$, stops the
-    three algorithms of pyRiemann within the tolerance in 95~% of the
-    runs, at every tolerance from $10^(-6)$ to $10^(-16)$, at the cost of
+    three algorithms of pyRiemann within 1.21 times the tolerance in 95~%
+    of the runs, at every tolerance from $10^(-6)$ to $10^(-16)$, at the cost of
     more iterations than the current `n_iter_max`. The report proposes it
     for `ajd_pham` and `uwedge`, with `eps` bounding the error of the
     diagonalizer, while `rjd` keeps its own rule, within a factor 60 of
@@ -413,8 +413,9 @@ above the tolerance: the algorithms converge linearly, and these ratios
 imply contraction rates on $B$ from about 0.8 for Jade to 0.98 for
 U-WEDGE, so that the remaining distance is many steps.
 Corrected by $hat(rho)_k \/ (1 - hat(rho)_k)$, the step stops Jade, Pham
-and U-WEDGE within the tolerance in 95~% of the runs at every tolerance
-from $10^(-6)$ to $10^(-16)$, and within a factor 15 in all but one run,
+and U-WEDGE within 1.21 times the tolerance in 95~% of the runs at every
+tolerance from $10^(-6)$ to $10^(-16)$, and within a factor 15 in all but
+one run,
 as it did for the slow means of benchmark_mean. It needs no constant of
 the algorithm and no unit, since the Amari distance depends neither on
 the scale of the matrices nor on that of the rows of $B$.
