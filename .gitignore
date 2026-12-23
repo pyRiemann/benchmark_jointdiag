@@ -22,3 +22,6 @@ coverage.xml
 # `uv run benchopt sync-skills`
 .agents/skills/using-benchopt
 .claude/skills/using-benchopt
+
+# cluster-specific copies of configs/parallel_slurm.yml
+configs/*.local.yml
