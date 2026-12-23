@@ -1,18 +1,15 @@
 import numpy as np
 import pytest
-
-from datasets.simulated import Dataset
-from objective import Objective
-from solvers.qndiag import Solver as QNDiag
+from conftest import get_class, get_data
 
 
 @pytest.mark.parametrize("ortho", [False, True])
-def test_qndiag_callback_sees_the_iterates(ortho):
+def test_qndiag_callback_sees_the_iterates(ortho, objective_class):
     """benchopt evaluates get_result() at each callback: it must move."""
-    data = Dataset(n_matrices=10, n_features=3, noise_level=0.01).get_data()
-    objective = Objective(ortho=ortho)
+    data = get_data(n_matrices=10, n_features=3, noise_level=0.01)
+    objective = objective_class.get_instance(ortho=ortho)
     objective.set_data(**data)
-    solver = QNDiag()
+    solver = get_class("solver", "qndiag").get_instance()
     solver.set_objective(C=data["C"], ortho=ortho)
     values = []
 
@@ -27,13 +24,11 @@ def test_qndiag_callback_sees_the_iterates(ortho):
 
 
 def test_qndiag_package_matches_the_reimplementation():
-    from solvers.qndiag_package import Solver as QNDiagPackage
-
-    data = Dataset(n_matrices=10, n_features=3, noise_level=0.01).get_data()
-    package = QNDiagPackage()
+    data = get_data(n_matrices=10, n_features=3, noise_level=0.01)
+    package = get_class("solver", "qndiag-package").get_instance()
     package.set_objective(C=data["C"], ortho=False)
     package.run(10)
-    reimplementation = QNDiag()
+    reimplementation = get_class("solver", "qndiag").get_instance()
     reimplementation.set_objective(C=data["C"], ortho=False)
     n_calls = []
 

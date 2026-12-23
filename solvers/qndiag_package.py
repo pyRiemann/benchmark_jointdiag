@@ -1,7 +1,5 @@
-from benchopt import BaseSolver, safe_import_context
-
-with safe_import_context() as import_ctx:
-    from qndiag import qndiag
+from benchopt import BaseSolver
+from qndiag import qndiag
 
 
 class Solver(BaseSolver):
