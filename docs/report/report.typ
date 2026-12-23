@@ -25,7 +25,10 @@
     by its observed contraction $hat(rho) \/ (1 - hat(rho))$, stops the
     three algorithms of pyRiemann within the tolerance in 95~% of the
     runs, at every tolerance from $10^(-6)$ to $10^(-16)$, at the cost of
-    more iterations than the current `n_iter_max`.
+    more iterations than the current `n_iter_max`. The report proposes it
+    for `ajd_pham` and `uwedge`, with `eps` bounding the error of the
+    diagonalizer, while `rjd` keeps its own rule, within a factor 60 of
+    `eps`.
   ],
   accepted: none,
   bibliography: bibliography("references.bib"),
@@ -39,7 +42,6 @@
 // keep each heading on the page of its first paragraph
 #show heading: it => block(sticky: true, it)
 
-#let todo(body) = text(fill: rgb("#c62828"))[[#body]]
 #let bad = rgb("#c62828")
 // error at the stop over tol, 95th percentile: dark green up to 1, light
 // green below 10, bold red from 10, as in the report of benchmark_mean
@@ -93,12 +95,12 @@
     if i > 0 { cells.push(table.hline(stroke: 0.5pt + rgb("#707070"))) }
     cells.push(table.cell(colspan: 5)[*#algo*])
     if algo == "Jade" {
-      cells.push([own criterion])
+      cells.push([#sym.dagger #strong[own criterion]])
       cells.push(table.cell(colspan: 4, align: center)[not replayed: real runs of `jade(eps)`, @fig-jade])
     }
     for (c, name) in criteria {
       if not summary.any(r => r.algo == algo and r.crit == c) { continue }
-      let rec = c == "step_corrected" and algo in ("Jade", "Pham", "U-WEDGE")
+      let rec = c == "step_corrected" and algo in ("Pham", "U-WEDGE")
       cells.push(if rec { [#sym.dagger #strong(name)] } else { name })
       for tol in tols { cells.push(q-cell(algo, c, tol, bold: rec)) }
     }
@@ -116,12 +118,6 @@
     table.hline(),
   )
 }
-
-#block(fill: rgb("#fff3e0"), inset: 8pt, radius: 3pt, width: 100%)[
-  *Draft for review.* Full grid of 23 December 2026 (SLURM array 1073400).
-  The recommendations of @conclusion are proposals: the choices left
-  open are marked in red.
-]
 
 = Summary <summary>
 
@@ -159,7 +155,7 @@ them.
     table.hline(),
     table.header([*function*], [*current rule*], [*proposed criterion*], [*`eps`*], [*`n_iter_max`*]),
     table.hline(stroke: 0.5pt),
-    [`rjd`], [largest sine of a sweep, $10^(-8)$, 100], [corrected step #todo[or keep, D2]], [$10^(-8)$], [250],
+    [`rjd`], [largest sine of a sweep, $10^(-8)$, 100], [kept], [$10^(-8)$], [250],
     [`ajd_pham`], [Newton decrement, $10^(-6)$, 20], [corrected step], [$10^(-8)$], [2500],
     [`uwedge`], [change of the off-diagonal energy, $10^(-7)$, 100], [corrected step], [$10^(-8)$], [2000],
     [`ajd`], [$10^(-6)$, 100 for every method], [the defaults of each function], [--], [--],
@@ -167,9 +163,9 @@ them.
     table.hline(),
   ),
   caption: [Proposed stopping rule of each AJD function of pyRiemann.
-    `eps` bounds the error of $B$, the square root of the Amari distance
-    (#todo[D1]); `n_iter_max` covers the slowest run at that tolerance
-    (#todo[D3]).],
+    `eps` bounds the error of $B$: the corrected step, measured in the
+    Amari distance, is compared with $"eps"^2$. `n_iter_max` covers the
+    slowest run at that tolerance.],
 ) <tab-verdict>
 
 = Algorithms and criteria <algorithms>
@@ -360,8 +356,9 @@ $10^(-8)$), after at most 1760 iterations at $10^(-16)$.
 *qndiag.* Its own criterion, the gradient norm, is early at $10^(-4)$
 ($q = 730$), within a factor 3 at $10^(-8)$, late below, and never stops
 at $10^(-16)$. The corrected step is calibrated from $10^(-6)$ to
-$10^(-8)$, then early ($q = 270$ at $10^(-12)$): at small criteria, its
-estimate falls far below the error (@fig-calibration). The package
+$10^(-8)$, then early ($q = 270$ at $10^(-12)$, on the CSP matrices
+only): a step halved by the line search reads as a fast contraction, and
+the estimate falls far below the error (@fig-calibration, @limits). The package
 `qndiag` and the reimplementation of the benchmark give the same stops
 down to $10^(-8)$, and differ below.
 
@@ -383,12 +380,20 @@ a tolerance on it is the square of a tolerance on $B$, which the proposed
 `eps` takes into account (@tab-verdict). Each algorithm runs once per
 dataset from its default initialization, the data are deterministic, and
 the comparison is made in iterations: the time of a replay is not that of
-the algorithm. AJDC is run without its weights. The early stops of the
-corrected step on qndiag below $10^(-8)$ are not explained: failed line
-searches, which leave a tiny step, are a possible cause, not checked
-#todo[D4].
+the algorithm. AJDC is run without its weights.
 
-The runs took 4.8 CPU hours charged on the Margaret cluster, 0.07 kWh and
+The early stops of the corrected step on qndiag below $10^(-8)$ come from
+its line search, which halves the step until the loss decreases. Replayed
+on the CSP matrices of subject 5, four matrices of size 22, qndiag
+contracts at $hat(rho) = 0.956$ until a full step decreases the loss by
+about $10^(-14)$, a few units of rounding of the loss ($-10.24$, spacing
+$1.8 dot 10^(-15)$). The test of the line search is then decided by
+rounding: the step is halved at random iterations, from iteration 220 in
+the benchmark and 223 in the replay on a laptop, and each halving reads
+as a contraction of 0.48, which stops the rule. The AJD functions of
+pyRiemann evaluate no loss and have no line search.
+
+The runs of 23 December 2026 took 4.8 CPU hours charged on the Margaret cluster, 0.07 kWh and
 2.3 gCO2e as estimated by GA4HPC, the HPC version of Green Algorithms
 @lannelongue2021, with 8.6 W per core, PUE 1.56 and 33.44 gCO2e/kWh. The
 analysis, run on a laptop, is not counted.
@@ -426,13 +431,18 @@ wrapper `ajd`, through which CSP goes, sets `eps` $= 10^(-6)$ and
 `n_iter_max` $= 100$; only a direct call of `ajd_pham` stops after 20
 iterations. A change of the rule must reach `ajd` and AJDC as well.
 
-@tab-verdict follows from these observations. Four choices are left
-open: #todo[D1] whether `eps` bounds the error of $B$, as proposed, or the
-Amari distance; #todo[D2] whether `rjd` keeps its own rule, within a
-factor 60, with a larger `n_iter_max`; #todo[D3] whether `n_iter_max`
-covers the slowest run or a percentile of the runs; #todo[D4] whether the
-early stops on qndiag deserve a check before the change, since qndiag is
-not in pyRiemann.
+@tab-verdict follows from these observations. `eps` bounds the error of
+$B$, as the sine of `rjd` already does, so that the corrected step is
+compared with $"eps"^2$ in the Amari distance; at the proposed $10^(-8)$,
+$B$ is accurate to about 8 digits. `rjd` keeps its own rule, which stays
+within a factor 60 of `eps` and whose behaviour users know; its
+`n_iter_max` rises to 250, above the 182 sweeps of its slowest run at
+$10^(-8)$. The values of `n_iter_max` cover the slowest run rather than a
+percentile: the cap costs time only on runs that are slow anyway, the
+functions warn when they reach it, and caps at the 95th percentile, 769
+and 738 iterations for Pham and U-WEDGE at $10^(-16)$, would make 5~% of
+their runs in the benchmark warn. The early stops of the corrected step on qndiag come from
+its line search (@limits), which the functions of pyRiemann do not have.
 
 #show: appendix
 
