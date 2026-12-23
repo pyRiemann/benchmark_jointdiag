@@ -1,7 +1,5 @@
-from benchopt import BaseDataset, safe_import_context
-
-with safe_import_context() as import_ctx:
-    import numpy as np
+import numpy as np
+from benchopt import BaseDataset
 
 
 class Dataset(BaseDataset):
@@ -10,17 +8,11 @@ class Dataset(BaseDataset):
     parameters = {
         "n_matrices, n_features, noise_level": [(100, 5, 0.01), (100, 5, 0.1)]
     }
-
-    def __init__(
-        self, n_matrices=10, n_features=5, noise_level=0.001, random_state=27
-    ):
-        self.n_matrices = n_matrices
-        self.n_features = n_features
-        self.noise_level = noise_level
-        self.random_state = random_state
+    test_config = {"n_matrices": 20, "n_features": 4, "noise_level": 0.01}
 
     def get_data(self):
-        rng = np.random.RandomState(self.random_state)
+        # same draw for every parameter value, another one per repetition
+        rng = np.random.RandomState(self.get_seed(use_repetition=True))
         diagonals = rng.uniform(size=(self.n_matrices, self.n_features))
         A = rng.randn(self.n_features, self.n_features)  # mixing matrix
         C = (A[None, :, :] * diagonals[:, None, :]) @ A.T  # clean dataset
