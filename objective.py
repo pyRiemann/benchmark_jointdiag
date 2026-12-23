@@ -29,20 +29,17 @@ def amari_distance(W, A):
 
 
 class Objective(BaseObjective):
-    min_benchopt_version = "1.5"
+    min_benchopt_version = "1.11"
     name = "Joint Diagonalization"
 
     parameters = {"ortho": [False, True]}
-
-    def __init__(self, ortho=False):
-        self.ortho = ortho
 
     def set_data(self, C, A):
         self.C = C
         self.A = A
 
     def get_one_result(self):
-        return np.eye(self.C.shape[1])
+        return {"B": np.eye(self.C.shape[1])}
 
     def evaluate_result(self, B):
         if self.ortho:

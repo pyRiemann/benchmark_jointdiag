@@ -16,6 +16,7 @@ class Solver(BaseSolver):
 
     install_cmd = "conda"
     requirements = ["pyriemann"]
+    test_config = {"objective": {"ortho": True}}  # only orthogonal
 
     def set_objective(self, C, ortho):
         self.C = C
