@@ -1,9 +1,6 @@
-from benchopt import safe_import_context
+from pyriemann.geometry.ajd import ajd_pham
 
-with safe_import_context() as import_ctx:
-    from pyriemann.geometry.ajd import ajd_pham
-
-    from benchmark_utils.solver import PyRiemannAJD
+from benchmark_utils.solver import PyRiemannAJD
 
 
 class Solver(PyRiemannAJD):

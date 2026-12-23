@@ -1,7 +1,5 @@
-from benchopt import BaseDataset, safe_import_context
-
-with safe_import_context() as import_ctx:
-    import numpy as np
+import numpy as np
+from benchopt import BaseDataset
 
 
 class Dataset(BaseDataset):
@@ -11,26 +9,14 @@ class Dataset(BaseDataset):
         "n_matrices, n_features, noise_level": [(100, 5, 0.01), (100, 5, 0.1)],
         "cond": [None],
     }
-
-    def __init__(
-        self,
-        n_matrices=10,
-        n_features=5,
-        noise_level=0.001,
-        cond=None,
-        random_state=27,
-    ):
-        self.n_matrices = n_matrices
-        self.n_features = n_features
-        self.noise_level = noise_level
-        self.cond = cond  # conditioning of the mixing matrix, None random
-        self.random_state = random_state
+    test_config = {"n_matrices": 20, "n_features": 4, "noise_level": 0.01}
 
     def get_data(self):
-        rng = np.random.RandomState(self.random_state)
+        # same draw for every parameter value, another one per repetition
+        rng = np.random.RandomState(self.get_seed(use_repetition=True))
         diagonals = rng.uniform(size=(self.n_matrices, self.n_features))
         A = rng.randn(self.n_features, self.n_features)  # mixing matrix
-        if self.cond is not None:
+        if self.cond is not None:  # condition number of the mixing matrix
             U, _, Vt = np.linalg.svd(A)
             s = np.logspace(0, -np.log10(self.cond), self.n_features)
             A = (U * s) @ Vt

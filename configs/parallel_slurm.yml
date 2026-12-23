@@ -1,0 +1,19 @@
+# SLURM runs of configs/full.yml through submitit: one job per dataset, so
+# 54 jobs. Copy this file to configs/parallel_slurm.local.yml (git-ignored),
+# set the partition and the account of the cluster in the copy, then, in
+# tmux or screen, as the launcher waits for the jobs:
+#   uv sync --locked --group eeg --group slurm
+#   uv run benchopt run . --config configs/full.yml \
+#       --parallel-config configs/parallel_slurm.local.yml
+# Logs land in benchopt_run/; rerunning the command resumes from the cache.
+backend: submitit
+group_by: dataset
+slurm_time: "12:00:00"  # all the solvers of a dataset, up to 2 h each
+slurm_cpus_per_task: 1
+slurm_mem: 4G
+slurm_array_parallelism: 27  # jobs at a time
+slurm_setup:
+  - export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+# slurm_partition: <partition>
+# slurm_additional_parameters:
+#   account: <account>

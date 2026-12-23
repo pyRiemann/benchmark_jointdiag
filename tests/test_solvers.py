@@ -2,16 +2,21 @@ import warnings
 
 import numpy as np
 import pytest
+from conftest import get_class, get_data
 from pyriemann.geometry.ajd import ajd_pham, uwedge
 from qndiag import qndiag
 
-from datasets.simulated import Dataset
-from objective import Objective
-from solvers.jade import Solver as Jade
-from solvers.pham import Solver as Pham
-from solvers.qndiag import Solver as QNDiag
-from solvers.qndiag_package import Solver as QNDiagPackage
-from solvers.uwedge import Solver as UWedge
+Pham, UWedge, Jade, QNDiag, QNDiagPackage, JadeEps = (
+    get_class("solver", name)
+    for name in (
+        "Pham",
+        "U-WEDGE",
+        "Jade",
+        "qndiag",
+        "qndiag-package",
+        "Jade-eps",
+    )
+)
 
 SOLVERS = [
     (Pham, False),
@@ -24,24 +29,22 @@ SOLVERS = [
 
 
 def _data(cond=None):
-    return Dataset(
-        n_matrices=10, n_features=3, noise_level=0.01, cond=cond
-    ).get_data()
+    return get_data(n_matrices=10, n_features=3, noise_level=0.01, cond=cond)
 
 
 def _fit(solver_class, ortho=False, n_iter_ref=30, cond=None):
     data = _data(cond)
-    solver = solver_class()
+    solver = solver_class.get_instance()
     solver.n_iter_ref = n_iter_ref
     solver.set_objective(C=data["C"], ortho=ortho)
     return solver, data
 
 
 @pytest.mark.parametrize("ortho", [False, True])
-def test_qndiag_replay_moves(ortho):
+def test_qndiag_replay_moves(ortho, objective_class):
     """benchopt evaluates get_result() at each callback: it must move."""
     solver, data = _fit(QNDiag, ortho)
-    objective = Objective(ortho=ortho)
+    objective = objective_class.get_instance(ortho=ortho)
     objective.set_data(**data)
     values = []
 
@@ -100,8 +103,9 @@ def test_native_stop_rule(solver_class, run):
 @pytest.mark.parametrize("solver_class, ortho", SOLVERS)
 def test_limit_diagonalizes(solver_class, ortho):
     """Guards the convention D = B C B^T: a transposed B would not."""
-    # an orthogonal mixing for the orthogonal problem
-    solver, _ = _fit(solver_class, ortho, cond=1.0 if ortho else None)
+    # an orthogonal mixing for the orthogonal problem; otherwise a fixed
+    # condition number, as the noise floor of off_diag grows with it
+    solver, _ = _fit(solver_class, ortho, cond=1.0 if ortho else 10.0)
     first, last = solver.rows[0], solver.rows[-1]
     assert last["off_diag"] < first["off_diag"] / 10
 
@@ -117,12 +121,10 @@ def test_jade_eps_is_a_real_run(eps):
     from pyriemann.geometry.ajd import jade
 
     from benchmark_utils.criteria import amari_distance
-    from solvers.jade_eps import Solver as JadeEps
 
     # 4 x 4: jade(eps=0) does not reach exactly zero rotations
-    data = Dataset(n_matrices=20, n_features=4, noise_level=0.01).get_data()
-    solver = JadeEps()
-    solver.save_parameters(eps=eps)
+    data = get_data(n_matrices=20, n_features=4, noise_level=0.01)
+    solver = JadeEps.get_instance(eps=eps)
     solver.set_objective(C=data["C"], ortho=True)
     solver.run(None)
     res = solver.get_result()
@@ -186,7 +188,7 @@ def test_solvers_do_not_depend_on_the_scale(solver_class, ortho, scale):
     C = _data()["C"]
     runs = []
     for C_s in (C, scale * C):
-        solver = solver_class()
+        solver = solver_class.get_instance()
         solver.n_iter_ref = 30
         solver.set_objective(C=C_s, ortho=ortho)
         runs.append(solver)

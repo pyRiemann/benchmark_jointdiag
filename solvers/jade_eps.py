@@ -1,14 +1,11 @@
-from benchopt import safe_import_context
+import warnings
 
-with safe_import_context() as import_ctx:
-    import warnings
+import numpy as np
+from benchopt.stopping_criterion import SingleRunCriterion
+from pyriemann.geometry.ajd import jade
 
-    import numpy as np
-    from benchopt.stopping_criterion import SingleRunCriterion
-    from pyriemann.geometry.ajd import jade
-
-    from benchmark_utils.criteria import trajectory_criteria
-    from benchmark_utils.solver import PyRiemannAJD
+from benchmark_utils.criteria import trajectory_criteria
+from benchmark_utils.solver import PyRiemannAJD
 
 
 class Solver(PyRiemannAJD):
@@ -22,6 +19,7 @@ class Solver(PyRiemannAJD):
     """
 
     name = "Jade-eps"
+    test_config = {"objective": {"ortho": True}}  # only orthogonal
     function = jade
     ortho = True
     sampling_strategy = "run_once"

@@ -1,10 +1,7 @@
-from benchopt import safe_import_context
+import numpy as np
+from qndiag import qndiag
 
-with safe_import_context() as import_ctx:
-    import numpy as np
-    from qndiag import qndiag
-
-    from benchmark_utils.solver import AJDSolver
+from benchmark_utils.solver import AJDSolver
 
 
 class Solver(AJDSolver):

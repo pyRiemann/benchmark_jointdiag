@@ -47,20 +47,20 @@ Run
    $ uv run benchopt run .
 
 benchopt caches the results of each solver, and the cache does not see a
-change in ``benchmark_utils``: after one, add ``--no-cache``.
+change in ``benchmark_utils``: after one, rerun the solvers concerned with
+``-f <solver>``, which also refreshes the cache.
 
-The full grid, ``configs/full.yml``, runs on a SLURM cluster as an array of
-54 tasks, one per dataset (``slurm/tasks-full.txt``), whose results are merged
-with ``benchopt merge``:
-
-.. code-block::
-
-   $ mkdir -p logs && sbatch --array=0-53%27 slurm/margaret-split.sbatch
+The full grid, ``configs/full.yml``, runs on a SLURM cluster with
+``--parallel-config``, one job per dataset: see ``configs/parallel_slurm.yml``.
 
 Use ``benchopt run -h`` for more details about these options,
 or visit https://benchopt.github.io/stable/user_guide/API_ref.html.
 
-Tests: ``uv run pytest``.
+Tests: ``uv run pytest``, and the checks of benchopt,
+``uv run benchopt test . --skip-install``.
+
+For coding agents, ``uv run benchopt sync-skills`` installs the benchopt skill
+of the installed version in ``.agents/skills`` (and ``.claude/skills``).
 
 .. |Build Status| image:: https://github.com/pyRiemann/benchmark_jointdiag/actions/workflows/main.yml/badge.svg
    :target: https://github.com/pyRiemann/benchmark_jointdiag/actions
