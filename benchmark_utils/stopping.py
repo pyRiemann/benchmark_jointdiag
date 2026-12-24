@@ -134,6 +134,45 @@ def rule_stops(df, solver, crit, tol, n_iter_max):
     return pd.DataFrame(rows)
 
 
+def problem_size(dataset):
+    """``(n_matrices, n)`` of a dataset of the benchmark, from its name."""
+    if dataset.startswith("BNCI2014_001"):  # 4 classes, 11 cospectra
+        return (4, 22) if "kind=csp" in dataset else (11, 22)
+    params = dict(re.findall(r"(\w+)=([^,\]]+)", dataset))
+    return int(params["n_matrices"]), int(params["n_features"])
+
+
+def stop_time(st, times, function, code):
+    """Time of each stop: the setup and ``k_stop`` iterations of
+    ``function``, timed by ``reports/iteration_time.py`` for the size of the
+    problem of the run.
+
+    Parameters
+    ----------
+    st : DataFrame
+        Stops, with columns ``dataset`` and ``k_stop``.
+    times : DataFrame
+        Times of ``reports/iteration_time.py``.
+    function : str
+        Function of pyRiemann: ``jade``, ``ajd_pham`` or ``uwedge``.
+    code : str
+        Version of pyRiemann timed: ``current`` or ``proposed``.
+
+    Returns
+    -------
+    t : ndarray, shape (len(st),)
+        Times in seconds.
+    """
+    t = times[(times["function"] == function) & (times["code"] == code)]
+    t = t.set_index(["n_matrices", "n"])
+    size = pd.MultiIndex.from_tuples(map(problem_size, st["dataset"]))
+    t = t.loc[size]
+    return (
+        t["setup_s"].to_numpy()
+        + st["k_stop"].to_numpy() * t["iteration_s"].to_numpy()
+    )
+
+
 def summarize(st):
     """Per algorithm, criterion and tolerance, over the runs: the share that
     never stop, and the error and the iteration at the stop of the others."""

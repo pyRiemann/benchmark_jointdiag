@@ -4,8 +4,10 @@ import pytest
 
 from benchmark_utils.stopping import (
     jade_eps_table,
+    problem_size,
     reference_table,
     rule_stops,
+    stop_time,
     stops,
     summarize,
 )
@@ -123,3 +125,24 @@ def test_reference_table():
     assert row["converged"] == 1
     # the last step of the capped run only
     assert row["capped_step_max"] == 1e-22
+
+
+def test_stop_time():
+    datasets = [
+        "Simulated[cond=None,n_features=5,n_matrices=20,noise_level=0.1]",
+        "BNCI2014_001[kind=ajdc,subject=3]",
+    ]
+    assert [problem_size(d) for d in datasets] == [(20, 5), (11, 22)]
+    times = pd.DataFrame(
+        {
+            "code": "proposed",
+            "function": "uwedge",
+            "n_matrices": [11, 20],
+            "n": [22, 5],
+            "setup_s": [1.0, 0.5],
+            "iteration_s": [0.1, 0.01],
+        }
+    )
+    st = pd.DataFrame({"dataset": datasets, "k_stop": [100, 10]})
+    t = stop_time(st, times, "uwedge", "proposed")
+    assert t == pytest.approx([0.5 + 1.0, 1.0 + 1.0])
