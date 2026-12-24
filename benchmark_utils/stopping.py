@@ -89,6 +89,90 @@ def stops(df, tols=TOLS):
     return pd.DataFrame(rows)
 
 
+def rule_stops(df, solver, crit, tol, n_iter_max):
+    """Where a function stopped by ``crit <= tol`` or after ``n_iter_max``
+    iterations stops each replayed run of ``solver``.
+
+    Parameters
+    ----------
+    df : DataFrame
+        One row per iterate, as load() returns them.
+    solver : str
+        Name of the solver.
+    crit : str
+        Column of the criterion.
+    tol : float
+        Tolerance.
+    n_iter_max : int
+        Maximum number of iterations.
+
+    Returns
+    -------
+    st : DataFrame
+        One row per run: ``k_stop``, the first iteration whose criterion is
+        below ``tol``, or ``n_iter_max`` when none is, ``capped``, where the
+        function warns; ``err_stop``, the ``dist_ref`` there.
+    """
+    rows = []
+    runs = df[df["solver_name"] == solver].groupby(RUN, sort=False)
+    for (dataset, _, _, rep), run in runs:
+        run = run.sort_values("stop_val")
+        k = run["stop_val"].to_numpy(int)
+        below = np.flatnonzero((run[crit] <= tol) & (k <= n_iter_max))
+        # a record ending at a fixed point before the cap stops there
+        last = np.searchsorted(k, n_iter_max, "right") - 1
+        i = below[0] if len(below) else last
+        rows.append(
+            {
+                "dataset": dataset,
+                "rep": rep,
+                "k_stop": k[i],
+                "err_stop": run["dist_ref"].iloc[i],
+                "capped": not len(below) and k[i] == n_iter_max,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def problem_size(dataset):
+    """``(n_matrices, n)`` of a dataset of the benchmark, from its name."""
+    if dataset.startswith("BNCI2014_001"):  # 4 classes, 11 cospectra
+        return (4, 22) if "kind=csp" in dataset else (11, 22)
+    params = dict(re.findall(r"(\w+)=([^,\]]+)", dataset))
+    return int(params["n_matrices"]), int(params["n_features"])
+
+
+def stop_time(st, times, function, code):
+    """Time of each stop: the setup and ``k_stop`` iterations of
+    ``function``, timed by ``reports/iteration_time.py`` for the size of the
+    problem of the run.
+
+    Parameters
+    ----------
+    st : DataFrame
+        Stops, with columns ``dataset`` and ``k_stop``.
+    times : DataFrame
+        Times of ``reports/iteration_time.py``.
+    function : str
+        Function of pyRiemann: ``jade``, ``ajd_pham`` or ``uwedge``.
+    code : str
+        Version of pyRiemann timed: ``current`` or ``proposed``.
+
+    Returns
+    -------
+    t : ndarray, shape (len(st),)
+        Times in seconds.
+    """
+    t = times[(times["function"] == function) & (times["code"] == code)]
+    t = t.set_index(["n_matrices", "n"])
+    size = pd.MultiIndex.from_tuples(map(problem_size, st["dataset"]))
+    t = t.loc[size]
+    return (
+        t["setup_s"].to_numpy()
+        + st["k_stop"].to_numpy() * t["iteration_s"].to_numpy()
+    )
+
+
 def summarize(st):
     """Per algorithm, criterion and tolerance, over the runs: the share that
     never stop, and the error and the iteration at the stop of the others."""
