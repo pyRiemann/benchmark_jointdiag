@@ -12,7 +12,7 @@
   keywords: ("approximate joint diagonalization", "stopping criterion", "benchmark"),
   abstract: [
     The approximate joint diagonalization (AJD) functions of pyRiemann,
-    `rjd`, `ajd_pham` and `uwedge`, stop when a criterion of their own
+    `jade`, `ajd_pham` and `uwedge`, stop when a criterion of their own
     falls below `eps`, or after `n_iter_max` iterations. This report
     checks, for each of them and for qndiag, whether these criteria and
     four candidates stop when the diagonalizer is within the tolerance of
@@ -27,7 +27,7 @@
     of the runs, at every tolerance from $10^(-6)$ to $10^(-16)$, at the cost of
     more iterations than the current `n_iter_max`. The report proposes it
     for `ajd_pham` and `uwedge`, with `eps` bounding the error of the
-    diagonalizer, while `rjd` keeps its own rule, within a factor 60 of
+    diagonalizer, while `jade` keeps its own rule, within a factor 60 of
     `eps`.
   ],
   accepted: none,
@@ -47,6 +47,12 @@
 // green below 10, bold red from 10, as in the report of benchmark_mean
 #let q-good = rgb("#004f45")
 #let q-fair = rgb("#118578")
+// defaults of the functions: kept in blue, changed in bold green, as in
+// the figure of the defaults
+#let kept = rgb("#0072B2")
+#let changed = rgb("#008763")
+#let kp(x) = text(fill: kept, x)
+#let ch(x) = text(fill: changed, weight: "bold", x)
 
 #let summary = csv("data/summary.csv", row-type: dictionary)
 #let algorithms = ("Jade", "Pham", "U-WEDGE", "qndiag", "qndiag ortho")
@@ -132,9 +138,9 @@ figures of this report in its HTML page (@protocol, @benchopt-plots[Appendix]).
 @fig-trajectory shows the protocol on one run. The data are 36 simulated
 datasets of controlled size, noise and conditioning, and the matrices
 that CSP and AJDC diagonalize on the EEG of 9 subjects (@datasets).
-@tab-verdict proposes a criterion, a tolerance and a maximum number of
-iterations for each function; @conclusion gives the observations behind
-them.
+@tab-algos gives the current stopping rule of each function and
+@tab-verdict the proposed one, a criterion, a tolerance and a maximum
+number of iterations; @conclusion gives the observations behind them.
 
 #figure(
   placement: auto,
@@ -148,6 +154,28 @@ them.
 #figure(
   placement: auto,
   table(
+    columns: (auto, auto, auto, 1fr, auto),
+    align: left,
+    stroke: none,
+    inset: (x: 4pt, y: 3pt),
+    table.hline(),
+    table.header([*algorithm*], [*function*], [*$B$*], [*own criterion*], [*defaults*]),
+    table.hline(stroke: 0.5pt),
+    [Jade @cardoso1996], [`jade`], [orthogonal], [largest $|sin theta|$ of the rotations of a sweep], [$10^(-8)$, 100],
+    [Pham @pham2001], [`ajd_pham`], [any], [Newton decrement of a sweep over $n(n-1)$], [$10^(-6)$, 20],
+    [U-WEDGE @tichavsky2008], [`uwedge`], [any], [absolute change of the off-diagonal energy], [$10^(-7)$, 100],
+    [qndiag @ablin2018], [--], [both], [relative gradient norm, below], [--],
+    table.hline(),
+  ),
+  caption: [The algorithms, their functions in pyRiemann and their own
+    stopping criteria, with the default `eps` and `n_iter_max`. The
+    wrapper `ajd` sets `eps` $= 10^(-6)$ and `n_iter_max` $= 100$ for
+    all of them.],
+) <tab-algos>
+
+#figure(
+  placement: auto,
+  table(
     columns: (auto, 1fr, 1fr, auto, auto),
     align: left,
     stroke: none,
@@ -155,17 +183,18 @@ them.
     table.hline(),
     table.header([*function*], [*current rule*], [*proposed criterion*], [*`eps`*], [*`n_iter_max`*]),
     table.hline(stroke: 0.5pt),
-    [`rjd`], [largest sine of a sweep, $10^(-8)$, 100], [kept], [$10^(-8)$], [250],
-    [`ajd_pham`], [Newton decrement, $10^(-6)$, 20], [corrected step], [$10^(-8)$], [2500],
-    [`uwedge`], [change of the off-diagonal energy, $10^(-7)$, 100], [corrected step], [$10^(-8)$], [2000],
-    [`ajd`], [$10^(-6)$, 100 for every method], [the defaults of each function], [--], [--],
-    [`AJDC`], [`ajd_pham`, $10^(-6)$, 100], [the defaults of `ajd_pham`], [--], [--],
+    [`jade`], [largest sine of a sweep, $10^(-8)$, 100], [#kp[kept]], [#kp[10#super[−8]]], [#ch[250]],
+    [`ajd_pham`], [Newton decrement, $10^(-6)$, 20], [#ch[corrected step]], [#ch[10#super[−8]]], [#ch[2500]],
+    [`uwedge`], [change of the off-diagonal energy, $10^(-7)$, 100], [#ch[corrected step]], [#ch[10#super[−8]]], [#ch[2000]],
+    [`ajd`], [$10^(-6)$, 100 for every method], [#ch[the defaults of each function]], [--], [--],
+    [`AJDC`], [`ajd_pham`, $10^(-6)$, 100], [#ch[the defaults of `ajd_pham`]], [--], [--],
     table.hline(),
   ),
   caption: [Proposed stopping rule of each AJD function of pyRiemann.
     `eps` bounds the error of $B$: the corrected step, measured in the
     Amari distance, is compared with $"eps"^2$. `n_iter_max` covers the
-    slowest run at that tolerance.],
+    slowest run at that tolerance. Kept values in blue, changed ones in
+    bold green.],
 ) <tab-verdict>
 
 = Algorithms and criteria <algorithms>
@@ -181,28 +210,6 @@ iterations on a weighted least-squares criterion
 @tichavsky2008 @tichavsky2009. qndiag, a quasi-Newton method on Pham's
 criterion @ablin2018, is benchmarked for comparison, on both problems: it
 is not part of pyRiemann.
-
-#figure(
-  placement: auto,
-  table(
-    columns: (auto, auto, auto, 1fr, auto),
-    align: left,
-    stroke: none,
-    inset: (x: 4pt, y: 3pt),
-    table.hline(),
-    table.header([*algorithm*], [*function*], [*$B$*], [*own criterion*], [*defaults*]),
-    table.hline(stroke: 0.5pt),
-    [Jade @cardoso1996], [`rjd`], [orthogonal], [largest $|sin theta|$ of the rotations of a sweep], [$10^(-8)$, 100],
-    [Pham @pham2001], [`ajd_pham`], [any], [Newton decrement of a sweep over $n(n-1)$], [$10^(-6)$, 20],
-    [U-WEDGE @tichavsky2008], [`uwedge`], [any], [absolute change of the off-diagonal energy], [$10^(-7)$, 100],
-    [qndiag @ablin2018], [--], [both], [relative gradient norm, below], [--],
-    table.hline(),
-  ),
-  caption: [The algorithms, their functions in pyRiemann and their own
-    stopping criteria, with the default `eps` and `n_iter_max`. The
-    wrapper `ajd` sets `eps` $= 10^(-6)$ and `n_iter_max` $= 100$ for
-    all of them.],
-) <tab-algos>
 
 Since $B$ is defined up to permutation and scaling, iterates are compared
 with the Amari distance @amari1996 of $G = W A$ to the permutation and
@@ -433,9 +440,9 @@ wrapper `ajd`, through which CSP goes, sets `eps` $= 10^(-6)$ and
 iterations. A change of the rule must reach `ajd` and AJDC as well.
 
 @tab-verdict follows from these observations. `eps` bounds the error of
-$B$, as the sine of `rjd` already does, so that the corrected step is
+$B$, as the sine of `jade` already does, so that the corrected step is
 compared with $"eps"^2$ in the Amari distance; at the proposed $10^(-8)$,
-$B$ is accurate to about 8 digits. `rjd` keeps its own rule, which stays
+$B$ is accurate to about 8 digits. `jade` keeps its own rule, which stays
 within a factor 60 of `eps` and whose behaviour users know; its
 `n_iter_max` rises to 250, above the 182 sweeps of its slowest run at
 $10^(-8)$. The values of `n_iter_max` cover the slowest run rather than a
