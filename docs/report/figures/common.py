@@ -38,10 +38,10 @@ COLUMN = {
     "relative gradient": "rel_grad",
 }
 ALGORITHMS = ["Jade", "Pham", "U-WEDGE", "qndiag", "qndiag ortho"]
-FAMILIES = {  # grey and marker of the families of datasets
-    "Simulated": ("notes", "o"),
-    "BNCI2014_001 csp": ("ink", "s"),
-    "BNCI2014_001 ajdc": ("axes", "^"),
+FAMILIES = {  # marker of the families of datasets
+    "Simulated": "o",
+    "BNCI2014_001 csp": "s",
+    "BNCI2014_001 ajdc": "^",
 }
 
 _BENCHMARK = Benchmark(ROOT)
