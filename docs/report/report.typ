@@ -47,10 +47,10 @@
 // green below 10, bold red from 10, as in the report of benchmark_mean
 #let q-good = rgb("#004f45")
 #let q-fair = rgb("#118578")
-// defaults of the functions: kept in blue, changed in bold green, as in
-// the figure of the defaults
-#let kept = rgb("#0072B2")
-#let changed = rgb("#008763")
+// defaults of the functions: kept in green, changed in bold deep orange,
+// as in the figure of the defaults (dark shades of #009E73 and #D55E00)
+#let kept = rgb("#008763")
+#let changed = rgb("#C35600")
 #let kp(x) = text(fill: kept, x)
 #let ch(x) = text(fill: changed, weight: "bold", x)
 
@@ -194,8 +194,8 @@ number of iterations; @conclusion gives the observations behind them, and
   caption: [Proposed stopping rule of each AJD function of pyRiemann.
     `eps` bounds the error of $B$: the corrected step, measured in the
     Amari distance, is compared with $"eps"^2$. `n_iter_max` covers the
-    slowest run at that tolerance. Kept values in blue, changed ones in
-    bold green.],
+    slowest run at that tolerance. Kept values in green, changed ones in
+    bold orange.],
 ) <tab-verdict>
 
 = Algorithms and criteria <algorithms>
@@ -390,13 +390,15 @@ and `ajd_pham`, and from 0.12 to 1.0~ms with `uwedge`; about 6.7~ms with
 Amari distance between successive diagonalizers, changes the cost of an
 iteration by $-2$ to $+11$~% for `ajd_pham` and by 0 to $+26$~% for
 `uwedge`, the most on the CSP matrices, where an iteration of `uwedge`
-takes 0.15~ms; the timings of the unchanged `jade` vary by 6~%.
+takes 0.15~ms; the timings of the unchanged `jade` vary by 6~%. The last row of
+@fig-defaults gives the time of each run against `n_iter_max`.
 
 Precision is cheap (@fig-tradeoff). From `eps` $= 10^(-4)$ to
-$10^(-10)$, the median error falls by 11 to 12 orders of magnitude,
-while the median time grows by a factor 1.5 for `jade`, 2.5 for
-`ajd_pham` and 2.3 for `uwedge`: the convergence is linear, and each
-digit costs the same number of iterations. Against the current defaults
+$10^(-10)$, the median error falls by about 12 orders of magnitude, while
+the time of a run grows from about 0.55 to 1.2 times its time with the
+proposed defaults: each decade of `eps` costs 10 to 12~% of that time,
+since the convergence is linear and each digit takes the same number of
+iterations. Against the current defaults
 (@tab-time), the proposed ones leave the median time of `jade` unchanged,
 and multiply that of `ajd_pham` by 5, to 0.2~s, and that of `uwedge` by
 1.7, to 15~ms, while their median error falls from $2 dot 10^(-5)$ and
@@ -412,11 +414,22 @@ on the AJDC matrices; 2000 of `uwedge`, 2.1~s; 250 sweeps of `jade`,
 1~s, and the 95th percentile is 4.8~s.
 
 #figure(
+  placement: top,
+  image("figures/defaults.pdf", width: 100%),
+  caption: [Choice of each parameter of the AJD functions, the two others
+    at their proposed values, one point per run. Colour: verdict on the
+    value; square: current default of the function or of `ajd()`; filled:
+    the run reaches `n_iter_max`; bars: medians; dashes: $"eps"^2$ and
+    `n_iter_max`. Settings in @defaults-app[Appendix].],
+) <fig-defaults>
+
+#figure(
   placement: auto,
   image("figures/tradeoff.pdf", width: 100%),
   caption: [Error against time at the stop, one point per run, with the
-    proposed criterion and `n_iter_max`. Grey lines join the stops of a
-    run at each tested `eps`; the large square is the median of the current
+    proposed criterion and `n_iter_max`; the time of each run is divided by
+    its time with the proposed defaults. Grey lines join the stops of a run
+    at each tested `eps`; the large square is the median of the current
     default. Timing in @defaults-app[Appendix].],
 ) <fig-tradeoff>
 
@@ -567,16 +580,6 @@ to 0.48, and 11 runs reach its 100 iterations. With the proposed rules,
 both stop below $2 dot 10^(-16)$ in every run, after a median of 52 and
 64 iterations. `jade` keeps its stops, but for the three runs that the
 cap of 100 sweeps cuts.
-
-#figure(
-  placement: top,
-  image("figures/defaults.pdf", width: 100%),
-  caption: [Choice of each parameter of the AJD functions, the two others
-    at their proposed values, one point per run. Colour: verdict on the
-    value; square: current default of the function or of `ajd()`; filled:
-    the run reaches `n_iter_max`; bars: medians; dashes: $"eps"^2$ and
-    `n_iter_max`. Settings in @defaults-app[Appendix].],
-) <fig-defaults>
 
 #show: appendix
 

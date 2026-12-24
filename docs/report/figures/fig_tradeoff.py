@@ -1,6 +1,7 @@
 """Speed and precision of the AJD functions of pyRiemann: error against time
 at the stop, one point per run, for each tested ``eps`` with the recommended
-criterion and ``n_iter_max``, and for the current defaults.
+criterion and ``n_iter_max``, and for the current defaults. The time of a
+run is divided by its time with the proposed defaults, on a linear axis.
 
 The time of a stop is the setup and its iterations, timed on one core for
 the size of the problem (``reports/iteration_time.py``): with the current
@@ -61,55 +62,57 @@ def main():
         sharey=True,
         layout="constrained",
     )
+    proposed = KINDS["tested, recommended"]
+    current = KINDS["original, not selected"]
     table = []
     for ax, (func, spec) in zip(axes, FUNCTIONS.items()):
         crit, cap = spec["crit"][2], spec["cap"][2]
         values, _, recommended, _ = spec["eps"]
-        runs = []
-        for eps in values:
-            st = function_stops(df, times, func, crit, eps, cap)
-            runs.append(st.set_index("dataset")[["time", "err_stop"]])
-            if eps == recommended:
-                table.append(summary(st, times, func, "proposed", cap))
-                rec = st
-        # each run through the tested eps: its own trade-off
-        t = pd.concat([r["time"] for r in runs], axis=1)
-        e = pd.concat([r["err_stop"] for r in runs], axis=1)
+        stops = {
+            eps: function_stops(df, times, func, crit, eps, cap).set_index(
+                "dataset"
+            )
+            for eps in values
+        }
+        rec = stops[recommended]
+        table.append(summary(rec, times, func, "proposed", cap))
+        # each run against its own stop with the proposed defaults: the
+        # times of the runs span four decades, the cost of eps does not
+        ref = rec["time"]
+        t = pd.concat([stops[e]["time"] / ref for e in values], axis=1)
+        err = pd.concat([stops[e]["err_stop"] for e in values], axis=1)
         for dataset in t.index:
             ax.plot(
                 t.loc[dataset],
-                e.loc[dataset],
+                err.loc[dataset],
                 color=GREYS["fill"],
                 lw=0.3,
                 zorder=1,
             )
-        cat = KINDS["tested, recommended"]
         ax.scatter(
-            rec["time"],
+            np.ones(len(rec)),
             rec["err_stop"],
             s=6,
-            marker=cat.marker,
-            color=cat.color,
+            marker=proposed.marker,
+            color=proposed.color,
             linewidth=0.5,
             zorder=2,
         )
         for name, eps, c in CURRENT[func][::-1]:  # the default last
             st = current_stops(df, times, func, eps, c)
             table.append(summary(st, times, func, name, c, "current"))
-        cur = KINDS["original, not selected"]
+        cur = st.set_index("dataset")
         ax.scatter(
-            st["time"],
-            st["err_stop"],
+            cur["time"] / ref,
+            cur["err_stop"],
             s=6,
-            marker=cur.marker,
-            color=cur.color,
+            marker=current.marker,
+            color=current.color,
             linewidth=0.5,
             zorder=2,
         )
         # medians over the runs
-        m = np.array(
-            [(r["time"].median(), r["err_stop"].median()) for r in runs]
-        )
+        m = np.column_stack([t.median(), err.median()])
         ax.plot(
             m[:, 0],
             m[:, 1],
@@ -122,7 +125,6 @@ def main():
             zorder=3,
         )
         for (x, y), eps in zip(m, values):
-            c = cat.dark if eps == recommended else GREYS["notes"]
             ax.annotate(
                 f"$10^{{{round(np.log10(eps))}}}$",
                 (x, y),
@@ -132,11 +134,12 @@ def main():
                 va="center",
                 bbox={"fc": "white", "ec": "none", "pad": 0.2, "alpha": 0.8},
                 fontsize=5.5,
-                color=c,
+                color=proposed.dark if eps == recommended else GREYS["notes"],
+                zorder=4,
             )
-        point = (st["time"].median(), st["err_stop"].median())
         ax.plot(
-            *point,
+            (cur["time"] / ref).median(),
+            cur["err_stop"].median(),
             marker="s",
             ms=4,
             mfc="white",
@@ -147,8 +150,11 @@ def main():
         hollow(ax)
         name = func.replace("_", r"\_")
         ax.set_title(rf"$\mathbf{{{name}}}$", fontsize=6.5)
-        ax.set(xscale="log", yscale="log", ylim=(1e-26, 10))
-        ax.set_xlabel("time at the stop (s)")
+        ax.set(yscale="log", ylim=(1e-26, 10), xlim=(0, None))
+        print(
+            func, "median relative time per eps:", t.median().round(2).tolist()
+        )
+    axes[1].set_xlabel("time at the stop, relative to the proposed defaults")
     axes[0].set_ylabel("error at the stop\n(Amari distance to the limit)")
     text_legend(
         fig,

@@ -40,8 +40,8 @@ SHORT = {
 }
 # provisional colours, until Sylvain agrees on a palette.py
 VERDICT = {
-    "kept": "#0072B2",
-    "recommended": "#009E73",
+    "kept": "#009E73",
+    "recommended": "#D55E00",
     "not selected": "#6F787E",
 }
 ORIGIN = {"original": "s", "tested": "o"}
