@@ -140,7 +140,8 @@ datasets of controlled size, noise and conditioning, and the matrices
 that CSP and AJDC diagonalize on the EEG of 9 subjects (@datasets).
 @tab-algos gives the current stopping rule of each function and
 @tab-verdict the proposed one, a criterion, a tolerance and a maximum
-number of iterations; @conclusion gives the observations behind them.
+number of iterations; @conclusion gives the observations behind them, and
+@computation-time their cost in time.
 
 #figure(
   placement: auto,
@@ -377,6 +378,102 @@ down to $10^(-8)$, and differ below.
     legibility.],
 ) <fig-jade>
 
+= Computation time <computation-time>
+
+A replay gives the iterations of each stop, not its time. The time of a
+stop is that of the setup and of its iterations, each timed apart for the
+number and the size of the matrices of the dataset, on one core of a
+laptop (@defaults-app[Appendix]). One iteration takes from about 0.3~ms, for
+20 matrices of size 5, to 12~ms, for 100 matrices of size 20, with `jade`
+and `ajd_pham`, and from 0.12 to 1.0~ms with `uwedge`; about 6.7~ms with
+`ajd_pham` on the AJDC matrices, 11 of size 22. The proposed test, an
+Amari distance between successive diagonalizers, changes the cost of an
+iteration by $-2$ to $+11$~% for `ajd_pham` and by 0 to $+26$~% for
+`uwedge`, the most on the CSP matrices, where an iteration of `uwedge`
+takes 0.15~ms; the timings of the unchanged `jade` vary by 6~%.
+
+Precision is cheap (@fig-tradeoff). From `eps` $= 10^(-4)$ to
+$10^(-10)$, the median error falls by 11 to 12 orders of magnitude,
+while the median time grows by a factor 1.5 for `jade`, 2.5 for
+`ajd_pham` and 2.3 for `uwedge`: the convergence is linear, and each
+digit costs the same number of iterations. Against the current defaults
+(@tab-time), the proposed ones leave the median time of `jade` unchanged,
+and multiply that of `ajd_pham` by 5, to 0.2~s, and that of `uwedge` by
+1.7, to 15~ms, while their median error falls from $2 dot 10^(-5)$ and
+$3 dot 10^(-13)$ to below $10^(-16)$. The longest stop, 11.7~s for
+`ajd_pham`, is a run on 20 matrices of size 20, conditioning 100 and
+noise 0.1, that converges in 1943 iterations; its current default stops
+it at 20, with an error of 1.0.
+
+`n_iter_max` bounds the time of a run that does not converge: 2500
+iterations of `ajd_pham` take 31~s on 100 matrices of size 20, and 17~s
+on the AJDC matrices; 2000 of `uwedge`, 2.1~s; 250 sweeps of `jade`,
+3.1~s. In the benchmark, 8 runs of `ajd_pham` out of 54 take more than
+1~s, and the 95th percentile is 4.8~s.
+
+#figure(
+  placement: auto,
+  image("figures/tradeoff.pdf", width: 100%),
+  caption: [Error against time at the stop, one point per run, with the
+    proposed criterion and `n_iter_max`. Grey lines join the stops of a
+    run at each tested `eps`; the large square is the median of the current
+    default. Timing in @defaults-app[Appendix].],
+) <fig-tradeoff>
+
+#let times = csv("data/time.csv", row-type: dictionary)
+#figure(
+  placement: auto,
+  {
+    let names = (
+      "default": [default],
+      "ajd()": [`ajd()`],
+      "ajd(), AJDC": [`ajd()`, AJDC],
+      "proposed": [#sym.dagger proposed],
+    )
+    let cells = ()
+    for (i, f) in ("jade", "ajd_pham", "uwedge").enumerate() {
+      if i > 0 { cells.push(table.hline(stroke: 0.5pt + rgb("#707070"))) }
+      for (key, name) in names {
+        let r = times.find(r => r.function == f and r.setting == key)
+        if r == none { continue }
+        let w = if key == "proposed" { "bold" } else { "regular" }
+        let num(x) = text(weight: w, fmt(float(x)))
+        cells += (
+          if key == "default" { raw(f) } else { [] },
+          text(weight: w, name),
+          text(weight: w, r.n_iter_max),
+          num(r.err_median), num(r.err_max),
+          num(r.time_median_s), num(r.time_max_s),
+          text(weight: w, r.capped),
+          num(r.time_cap_s),
+        )
+      }
+    }
+    set text(size: 9pt)
+    table(
+      columns: (auto, auto) + (1fr,) * 7,
+      align: (left, left) + (right,) * 7,
+      stroke: none,
+      inset: (x: 3pt, y: 2.2pt),
+      table.hline(),
+      table.header(
+        [], [], [],
+        table.cell(colspan: 2, align: center)[*error at the stop*],
+        table.cell(colspan: 2, align: center)[*time at the stop (s)*],
+        [], [],
+        [*function*], [*setting*], [*`n_iter_max`*], [*median*], [*max*],
+        [*median*], [*max*], [*capped*], [*cap (s)*],
+      ),
+      table.hline(stroke: 0.5pt),
+      ..cells,
+      table.hline(),
+    )
+  },
+  caption: [Stops of the current and proposed (#sym.dagger) defaults over
+    the 54 runs: error in $d_A$, time, runs that reach `n_iter_max`, and
+    time of `n_iter_max` iterations on the largest problem timed.],
+) <tab-time>
+
 = Limits <limits>
 
 The reference is the last iterate of the same run: a run that has not
@@ -386,8 +483,8 @@ in $d_A$. The error is the Amari distance, quadratic in the error of $B$;
 a tolerance on it is the square of a tolerance on $B$, which the proposed
 `eps` takes into account (@tab-verdict). Each algorithm runs once per
 dataset from its default initialization, the data are deterministic, and
-the comparison is made in iterations: the time of a replay is not that of
-the algorithm. AJDC is run without its weights.
+the comparison is made in iterations, converted into time with the cost
+of one iteration timed apart (@computation-time). AJDC is run without its weights.
 
 The early stops of the corrected step on qndiag below $10^(-8)$ come from
 its line search, which halves the step until the loss decreases. Replayed
@@ -431,7 +528,9 @@ Third, a calibrated stop costs iterations: at $10^(-16)$ in $d_A$, a
 median of 13, 52 and 64 iterations for Jade, Pham and U-WEDGE, and up to
 211, 2370 and 1760 on the slowest runs, simulated with conditioning 100
 and noise 0.1, or for Jade the AJDC matrices of subject 4. The default `n_iter_max` of `ajd_pham`, 20, stops before the
-median run converges.
+median run converges. In time, the median stop of the proposed rules
+takes 0.05, 0.2 and 0.015~s, and the slowest 2.2, 11.7 and 1.8~s, on one
+core of a laptop (@computation-time).
 
 Finally, the defaults of the functions are not those that run: the
 wrapper `ajd`, through which CSP goes, sets `eps` $= 10^(-6)$ and
@@ -452,21 +551,30 @@ and 738 iterations for Pham and U-WEDGE at $10^(-16)$, would make 5~% of
 their runs in the benchmark warn. The early stops of the corrected step on qndiag come from
 its line search (@limits), which the functions of pyRiemann do not have.
 
-@fig-defaults shows what these rules change, run by run. With its
-current defaults, `ajd_pham` stops with a median error of
-$2 dot 10^(-5)$ in $d_A$, and up to 1.4, and 11 of the 54 runs reach its
-20 iterations; `uwedge` stops at a median of $3 dot 10^(-13)$, and up to
-0.48, and 11 runs reach its 100 iterations. With the corrected step,
+@fig-defaults shows each choice run by run, one parameter per row, the
+two others at their proposed values. The corrected step is the only
+criterion that stops `ajd_pham` and `uwedge` at the tolerance: the step,
+and the own criterion of `ajd_pham`, stop earlier, the off-diagonal
+change, the relative gradient and the own criterion of `uwedge` much
+later (first row). Each decade of `eps` divides the error by about 100,
+as the square of a tolerance on $B$ (second row). The proposed
+`n_iter_max` is the first tested value that no run reaches (third row),
+and the time it adds falls on the slow runs only (fourth row). With
+their current defaults (@tab-time), `ajd_pham` stops with a median error
+of $2 dot 10^(-5)$ in $d_A$, and up to 1.4, and 11 of the 54 runs reach
+its 20 iterations; `uwedge` stops at a median of $3 dot 10^(-13)$, and up
+to 0.48, and 11 runs reach its 100 iterations. With the proposed rules,
 both stop below $2 dot 10^(-16)$ in every run, after a median of 52 and
-64 iterations, and no run reaches the proposed `n_iter_max`. `jade`
-keeps its stops, but for the three runs that the cap of 100 sweeps cuts.
+64 iterations. `jade` keeps its stops, but for the three runs that the
+cap of 100 sweeps cuts.
 
 #figure(
   placement: top,
   image("figures/defaults.pdf", width: 100%),
-  caption: [Error and iterations at the stop of each AJD function, with
-    its defaults, through `ajd()`, and with the proposed rule, one point
-    per run; bars are medians, filled markers the runs that reach
+  caption: [Choice of each parameter of the AJD functions, the two others
+    at their proposed values, one point per run. Colour: verdict on the
+    value; square: current default of the function or of `ajd()`; filled:
+    the run reaches `n_iter_max`; bars: medians; dashes: $"eps"^2$ and
     `n_iter_max`. Settings in @defaults-app[Appendix].],
 ) <fig-defaults>
 
@@ -513,20 +621,34 @@ corrected step at $k^* = 26$ (0.56 times).
 
 = Current and proposed defaults <defaults-app>
 
-@fig-defaults replays, on the recorded iterates of `ajd_pham` and
-`uwedge`, the rule of each setting of @tab-verdict: the first iteration
-whose criterion is below the tolerance, or `n_iter_max`, where the
-function warns. A direct call stops the own criterion at `eps`
-$= 10^(-6)$ after at most 20 iterations for `ajd_pham`, and at
-$10^(-7)$ after 100 for `uwedge`; `ajd()` sets $10^(-6)$ and 100 for
-every method, as AJDC does for `ajd_pham`. The proposed rule stops the
-corrected step at $"eps"^2 = 10^(-16)$, after at most 2500 and 2000
-iterations. For `jade`, the points are the real runs of `jade(eps)`,
-with `eps` $= 10^(-8)$ for the default and the proposed rule and
-$10^(-6)$ through `ajd()`, and their sweeps. The runs that need more than
-100 sweeps, three at $10^(-8)$ and two at $10^(-6)$, are cut at 100;
-their error is approximated by that of the replay with `eps` $= 0$ at
-sweep 100, which also applies the rotations below `eps`.
+@fig-defaults, @fig-tradeoff and @tab-time replay, on the recorded
+iterates of `ajd_pham` and `uwedge`, the rule of each setting: the first
+iteration whose criterion is below the tolerance, or `n_iter_max`, where
+the function warns. In @fig-defaults, each row changes one parameter of
+the proposed rule, the corrected step compared with $"eps"^2 = 10^(-16)$
+and `n_iter_max` $= 2500$ and 2000; every replayed criterion is compared
+with $"eps"^2$, so that the first row judges them at the same tolerance
+on $d_A$. The current defaults compare the own criterion with `eps`, as
+the functions do: a direct call stops at `eps` $= 10^(-6)$ after at most
+20 iterations for `ajd_pham`, and at $10^(-7)$ after 100 for `uwedge`;
+`ajd()` sets $10^(-6)$ and 100 for every method, as AJDC does for
+`ajd_pham`. For `jade`, the points are the real runs of `jade(eps)` and
+their sweeps, its sine being compared with `eps`. The runs that need more
+sweeps than `n_iter_max`, three at $10^(-8)$ and two at $10^(-6)$ for a
+cap of 100, are cut; their error is approximated by that of the replay
+with `eps` $= 0$ at that sweep, which also applies the rotations below
+`eps`.
+
+The time of a stop after $k^*$ iterations is $t_0 + k^* t_1$, where the
+setup $t_0$ and the time $t_1$ of one iteration depend on the function
+and on the number and the size of the matrices of the dataset
+(`reports/iteration_time.py`). With $t(K)$ the shortest of five calls of
+$K$ iterations with `eps` $= 0$ on random SPD matrices of that size,
+$t_0 = t(0)$ and $t_1 = (t(K) - t_0) \/ K$, with $K$ such that $t(K)$ is
+about 0.2~s; one core of a laptop, one thread for the linear algebra. The
+current defaults are timed with pyRiemann before the change, the
+proposed ones after it. The time to estimate the matrices is not
+counted.
 
 = Figures in the HTML page of benchopt <benchopt-plots>
 
@@ -537,6 +659,7 @@ division by the tolerance), "Error against criterion"
 rendered by `uv run python -m reports.benchopt_html <results>`, which
 leaves out the default curves of benchopt: with every measured column of
 every run, they made a page of 1.3 GB on the full grid. The trajectory of
-@fig-trajectory is among these default curves, column `dist_ref`. @fig-defaults
-has no custom plot: its stops come from `rule_stops` in
-`benchmark_utils/stopping.py`.
+@fig-trajectory is among these default curves, column `dist_ref`. @fig-tradeoff,
+@fig-defaults and @tab-time have no custom plot: their stops come from
+`rule_stops` in `benchmark_utils/stopping.py`, and their times from the
+timings of `reports/iteration_time.py`.
