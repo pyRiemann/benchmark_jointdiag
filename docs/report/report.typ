@@ -43,10 +43,10 @@
 #show heading: it => block(sticky: true, it)
 
 #let bad = rgb("#c62828")
-// error at the stop over tol, 95th percentile: dark green up to 1, light
-// green below 10, bold red from 10, as in the report of benchmark_mean
-#let q-good = rgb("#004f45")
-#let q-fair = rgb("#118578")
+// error at the stop over tol, 95th percentile: dark green up to 1 (the
+// green of the kept defaults), light green below 10, red from 10
+#let q-good = rgb("#008763")
+#let q-fair = rgb("#4DAF4A")
 // defaults of the functions: kept in green, changed in bold deep orange,
 // as in the figure of the defaults (dark shades of #009E73 and #D55E00)
 #let kept = rgb("#008763")
@@ -80,6 +80,12 @@
   }
 }
 
+// order of magnitude of a ratio of at least 10: > 10, > 10^2...
+#let order(x) = {
+  let e = calc.floor(calc.log(x, base: 10))
+  [#sym.gt#h(0.15em)#if e == 1 [10] else [10#super[#e]]]
+}
+
 // one cell: 95th percentile of the error at the stop over tol, with the
 // share of runs that never stop
 #let q-cell(algo, crit, tol, bold: false) = {
@@ -89,7 +95,7 @@
   if r.err_stop_95 == "" { return text(fill: bad)[never] }
   let q = float(r.err_stop_95) / float(r.tol)
   let w = if bold { "bold" } else { "regular" }
-  let num = if q >= 10 { text(fill: bad, weight: "bold", fmt(q)) }
+  let num = if q >= 10 { text(fill: bad, order(q)) }
     else { text(fill: if q <= 1 { q-good } else { q-fair }, weight: w, fmt(q)) }
   if never > 0 { num + text(size: 0.8em, fill: bad)[ (#calc.round(never) %)] } else { num }
 }
@@ -313,8 +319,8 @@ error against three criteria at each iterate.
   results-table,
   caption: [95th percentile over 54 runs of the error at the stop over
     the tolerance, $q = e_(k^*) \/ "tol"$: dark green up to 1, light green
-    below 10, bold red from 10; in parentheses, the share of runs that never
-    stop. †~The proposed criterion.],
+    below 10, red from 10, as its order of magnitude; in parentheses, the
+    share of runs that never stop. †~The proposed criterion, in bold.],
 ) <tab-results>
 
 At $10^(-2)$, the corrected step is early for every algorithm ($q$
