@@ -5,6 +5,7 @@ import pytest
 from benchmark_utils.stopping import (
     jade_eps_table,
     reference_table,
+    rule_stops,
     stops,
     summarize,
 )
@@ -38,6 +39,19 @@ def test_stop_at_the_first_iterate_below_tol():
     assert np.isnan(st.loc[("crit", 1e-6), "err_stop"])
     # a criterion that the run does not report gives no row
     assert "step" not in st.index.get_level_values("crit")
+
+
+def test_rule_stops_at_the_cap():
+    run = _run([np.nan, 1e-1, 1e-3, 1e-5], [1.0, 1e-2, 1e-4, 1e-8])
+    st = rule_stops(run, "Pham", "crit", tol=1e-2, n_iter_max=10)
+    assert st[["k_stop", "err_stop", "capped"]].values.tolist() == [
+        [2, 1e-4, False]
+    ]
+    # below tol only after n_iter_max: the function warns at n_iter_max
+    st = rule_stops(run, "Pham", "crit", tol=1e-2, n_iter_max=1)
+    assert st[["k_stop", "err_stop", "capped"]].values.tolist() == [
+        [1, 1e-2, True]
+    ]
 
 
 def test_qndiag_is_labelled_by_problem():

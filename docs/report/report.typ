@@ -445,6 +445,24 @@ and 738 iterations for Pham and U-WEDGE at $10^(-16)$, would make 5~% of
 their runs in the benchmark warn. The early stops of the corrected step on qndiag come from
 its line search (@limits), which the functions of pyRiemann do not have.
 
+@fig-defaults shows what these rules change, run by run. With its
+current defaults, `ajd_pham` stops with a median error of
+$2 dot 10^(-5)$ in $d_A$, and up to 1.4, and 11 of the 54 runs reach its
+20 iterations; `uwedge` stops at a median of $3 dot 10^(-13)$, and up to
+0.48, and 11 runs reach its 100 iterations. With the corrected step,
+both stop below $2 dot 10^(-16)$ in every run, after a median of 52 and
+64 iterations, and no run reaches the proposed `n_iter_max`. `jade`
+keeps its stops, but for the three runs that the cap of 100 sweeps cuts.
+
+#figure(
+  placement: top,
+  image("figures/defaults.pdf", width: 100%),
+  caption: [Error and iterations at the stop of each AJD function, with
+    its defaults, through `ajd()`, and with the proposed rule, one point
+    per run; bars are medians, filled markers the runs that reach
+    `n_iter_max`. Settings in @defaults-app[Appendix].],
+) <fig-defaults>
+
 #show: appendix
 
 = Convergence of the references <reference-app>
@@ -486,6 +504,23 @@ diagonalized by `ajd_pham`; its own criterion stops at $k^* = 15$ with an
 error 560 times the tolerance, the step at $k^* = 22$ (6.8 times), and the
 corrected step at $k^* = 26$ (0.56 times).
 
+= Current and proposed defaults <defaults-app>
+
+@fig-defaults replays, on the recorded iterates of `ajd_pham` and
+`uwedge`, the rule of each setting of @tab-verdict: the first iteration
+whose criterion is below the tolerance, or `n_iter_max`, where the
+function warns. A direct call stops the own criterion at `eps`
+$= 10^(-6)$ after at most 20 iterations for `ajd_pham`, and at
+$10^(-7)$ after 100 for `uwedge`; `ajd()` sets $10^(-6)$ and 100 for
+every method, as AJDC does for `ajd_pham`. The proposed rule stops the
+corrected step at $"eps"^2 = 10^(-16)$, after at most 2500 and 2000
+iterations. For `jade`, the points are the real runs of `jade(eps)`,
+with `eps` $= 10^(-8)$ for the default and the proposed rule and
+$10^(-6)$ through `ajd()`, and their sweeps. The runs that need more than
+100 sweeps, three at $10^(-8)$ and two at $10^(-6)$, are cut at 100;
+their error is approximated by that of the replay with `eps` $= 0$ at
+sweep 100, which also applies the rotations below `eps`.
+
 = Figures in the HTML page of benchopt <benchopt-plots>
 
 The figures of this report draw the data of three custom plots of
@@ -495,4 +530,6 @@ division by the tolerance), "Error against criterion"
 rendered by `uv run python -m reports.benchopt_html <results>`, which
 leaves out the default curves of benchopt: with every measured column of
 every run, they made a page of 1.3 GB on the full grid. The trajectory of
-@fig-trajectory is among these default curves, column `dist_ref`.
+@fig-trajectory is among these default curves, column `dist_ref`. @fig-defaults
+has no custom plot: its stops come from `rule_stops` in
+`benchmark_utils/stopping.py`.

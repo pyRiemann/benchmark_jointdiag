@@ -89,6 +89,51 @@ def stops(df, tols=TOLS):
     return pd.DataFrame(rows)
 
 
+def rule_stops(df, solver, crit, tol, n_iter_max):
+    """Where a function stopped by ``crit <= tol`` or after ``n_iter_max``
+    iterations stops each replayed run of ``solver``.
+
+    Parameters
+    ----------
+    df : DataFrame
+        One row per iterate, as load() returns them.
+    solver : str
+        Name of the solver.
+    crit : str
+        Column of the criterion.
+    tol : float
+        Tolerance.
+    n_iter_max : int
+        Maximum number of iterations.
+
+    Returns
+    -------
+    st : DataFrame
+        One row per run: ``k_stop``, the first iteration whose criterion is
+        below ``tol``, or ``n_iter_max`` when none is, ``capped``, where the
+        function warns; ``err_stop``, the ``dist_ref`` there.
+    """
+    rows = []
+    runs = df[df["solver_name"] == solver].groupby(RUN, sort=False)
+    for (dataset, _, _, rep), run in runs:
+        run = run.sort_values("stop_val")
+        k = run["stop_val"].to_numpy(int)
+        below = np.flatnonzero((run[crit] <= tol) & (k <= n_iter_max))
+        # a record ending at a fixed point before the cap stops there
+        last = np.searchsorted(k, n_iter_max, "right") - 1
+        i = below[0] if len(below) else last
+        rows.append(
+            {
+                "dataset": dataset,
+                "rep": rep,
+                "k_stop": k[i],
+                "err_stop": run["dist_ref"].iloc[i],
+                "capped": not len(below) and k[i] == n_iter_max,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 def summarize(st):
     """Per algorithm, criterion and tolerance, over the runs: the share that
     never stop, and the error and the iteration at the stop of the others."""
